@@ -1,0 +1,2863 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>풀스택 퀘스트</title>
+<style>
+/*
+  Three looks considered:
+  1) Paper study workbook (cream pages, pencil checkmarks)
+  2) Clean white habit tracker (quiet gray cards)
+  3) Factory-line / arcade control console (deep navy-slate panel, glowing emerald/amber LEDs, stage map nodes)
+  Chosen: #3 — Factory-line / arcade control console, built for C#·EIF and backend engineers leveling up through Helsinki Full Stack Open (Part 0~14).
+  Ground: #0d1324 with subtle grid lines; surface panels #151d36 with #263357 bevels; high-contrast #f3f6ff text, #34d399 cleared LED, #fbbf24 XP/active amber, #60a5fa EIF bridge hint, #fb7185 wrong/alert.
+*/
+:root {
+  --bg: #0d1324;
+  --panel: #151d36;
+  --panel-2: #1b2645;
+  --line: #28365c;
+  --text: #f3f6ff;
+  --muted: #9eb0d6;
+  --green: #34d399;
+  --green-dim: rgba(52, 211, 153, 0.16);
+  --amber: #fbbf24;
+  --amber-dim: rgba(251, 191, 36, 0.16);
+  --blue: #60a5fa;
+  --blue-dim: rgba(96, 165, 250, 0.15);
+  --rose: #fb7185;
+  --rose-dim: rgba(251, 113, 133, 0.16);
+  --violet: #a78bfa;
+  --radius: 18px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+body {
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.5;
+  min-height: 100vh;
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(rgba(96, 165, 250, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(96, 165, 250, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+  padding-bottom: calc(92px + env(safe-area-inset-bottom));
+}
+
+.wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 16px 16px 24px;
+}
+
+/* Top HUD Console */
+.hud {
+  background: #14181f url(_platform/backdrops/d3.jpg) center / cover;
+  border: 1px solid #354778;
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.38);
+  margin-bottom: 16px;
+}
+.hud-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.brand-pic {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.brand h1 {
+  margin: 0;
+  font-family: "Jua", "Galmuri11", Pretendard, sans-serif;
+  font-size: 24px;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: #ffffff;
+}
+.rank-line {
+  font-size: 13px;
+  color: #cbd7f5;
+  margin-top: 2px;
+}
+.xp-pill {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: #101622;
+  background: var(--amber);
+  padding: 7px 13px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.stat-box {
+  background: rgba(11, 16, 32, 0.62);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 14px;
+  padding: 10px 8px;
+  text-align: center;
+}
+.stat-val {
+  font-family: "JetBrains Mono", Pretendard, monospace;
+  font-size: 19px;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.2;
+}
+.stat-lbl {
+  font-size: 11.5px;
+  color: #c2cff0;
+  margin-top: 2px;
+}
+.xp-bar-wrap {
+  margin-top: 12px;
+}
+.xp-bar-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  font-size: 12px;
+  color: #d6e0fa;
+  margin-bottom: 5px;
+}
+.xp-bar {
+  height: 10px;
+  background: rgba(255,255,255,0.14);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.xp-bar > i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #34d399, #fbbf24);
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+/* Badges strip */
+.badges {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.badge {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 9px 6px;
+  text-align: center;
+  opacity: 0.5;
+  transition: all 0.2s ease;
+}
+.badge.earned {
+  opacity: 1;
+  border-color: var(--amber);
+  background: linear-gradient(180deg, rgba(251,191,36,0.14), var(--panel));
+}
+.badge-icon { font-size: 18px; line-height: 1.2; }
+.badge-name { font-size: 11px; color: var(--text); margin-top: 3px; font-weight: 600; }
+
+/* Filter tabs */
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  min-width: 0;
+}
+.tab {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-family: Pretendard, sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 10px 14px;
+  min-height: 44px;
+  border-radius: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tab.active {
+  background: #23335e;
+  color: #fff;
+  border-color: var(--blue);
+}
+
+/* Stage Grid */
+.stage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+@media (min-width: 680px) {
+  .stage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.stage-card {
+  width: 100%;
+  min-width: 0;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 15px;
+  color: var(--text);
+  font-family: Pretendard, sans-serif;
+  cursor: pointer;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 76px;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.stage-card:active { transform: scale(0.985); }
+.stage-card.cleared {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: linear-gradient(90deg, rgba(52,211,153,0.10), var(--panel) 65%);
+}
+.stage-card.current {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 1px rgba(251,191,36,0.28);
+}
+.node-num {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 800;
+  font-size: 15px;
+  background: #0d152b;
+  border: 1.5px solid #354778;
+  color: #cbd7f5;
+}
+.stage-card.cleared .node-num {
+  background: var(--green-dim);
+  border-color: var(--green);
+  color: var(--green);
+}
+.stage-card.current .node-num {
+  background: var(--amber-dim);
+  border-color: var(--amber);
+  color: var(--amber);
+}
+.stage-body { flex: 1; min-width: 0; }
+.stage-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.3;
+}
+.stage-sub {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stage-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+.chip {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #0e1730;
+  color: #c2cff0;
+  border: 1px solid #2b3a63;
+}
+.chip.ok { background: var(--green-dim); color: var(--green); border-color: rgba(52,211,153,0.4); }
+.chip.core { background: var(--blue-dim); color: var(--blue); border-color: rgba(96,165,250,0.4); }
+.chip.xp { background: var(--amber-dim); color: var(--amber); border-color: rgba(251,191,36,0.4); }
+
+/* Detail Modal / Drawer Screen */
+.view-hidden { display: none !important; }
+.detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.btn-back {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-family: Pretendard, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.detail-hero {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 18px;
+  margin-bottom: 14px;
+}
+.detail-hero h2 {
+  margin: 4px 0 6px;
+  font-family: "Jua", Pretendard, sans-serif;
+  font-size: 23px;
+  color: #fff;
+  line-height: 1.25;
+}
+.eif-box {
+  background: var(--blue-dim);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: #dbeafe;
+}
+.eif-box strong { color: #93c5fd; }
+.summary-list {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  font-size: 14px;
+  color: #e2e8f6;
+}
+.summary-list li { margin-bottom: 4px; }
+
+.section-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.section-card h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Quiz */
+.quiz-item {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+.quiz-item:last-child { margin-bottom: 0; }
+.quiz-q {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 10px;
+  line-height: 1.45;
+}
+.opt-btn {
+  width: 100%;
+  text-align: left;
+  appearance: none;
+  background: #0f172d;
+  border: 1.5px solid #2b3a63;
+  color: #e8eefc;
+  font-family: Pretendard, sans-serif;
+  font-size: 13.5px;
+  padding: 11px 12px;
+  min-height: 46px;
+  border-radius: 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.opt-btn:last-of-type { margin-bottom: 0; }
+.opt-btn:active { transform: scale(0.99); }
+.opt-btn.correct {
+  background: var(--green-dim);
+  border-color: var(--green);
+  color: #d1fae5;
+  font-weight: 700;
+}
+.opt-btn.wrong {
+  background: var(--rose-dim);
+  border-color: var(--rose);
+  color: #ffe4e6;
+}
+.opt-btn:disabled { cursor: default; }
+.quiz-fb {
+  margin-top: 9px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  background: #0d1428;
+  color: #d7e3fc;
+  border: 1px solid #2b3a63;
+}
+.quiz-fb.ok { border-color: rgba(52,211,153,0.45); color: #bbf7d0; }
+.quiz-fb.bad { border-color: rgba(251,113,133,0.45); color: #fecdd3; }
+
+/* Boss Mission Checklists */
+.mission-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px;
+  min-height: 48px;
+  border-radius: 14px;
+  background: var(--panel-2);
+  border: 1.5px solid var(--line);
+  margin-bottom: 8px;
+  cursor: pointer;
+  width: 100%;
+  text-align: left;
+  color: var(--text);
+  font-family: Pretendard, sans-serif;
+}
+.mission-row:last-child { margin-bottom: 0; }
+.mission-row.done {
+  border-color: rgba(52,211,153,0.55);
+  background: var(--green-dim);
+}
+.chk {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 2px solid #586c9e;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 14px;
+  margin-top: 1px;
+}
+.mission-row.done .chk {
+  background: var(--green);
+  border-color: var(--green);
+  color: #091318;
+}
+.mission-text {
+  font-size: 13.8px;
+  line-height: 1.45;
+}
+.mission-row.done .mission-text {
+  text-decoration: line-through;
+  color: #a7f3d0;
+}
+
+.clear-banner {
+  background: linear-gradient(90deg, rgba(52,211,153,0.22), rgba(251,191,36,0.18));
+  border: 1.5px solid var(--green);
+  border-radius: 16px;
+  padding: 14px 16px;
+  text-align: center;
+  font-weight: 800;
+  color: #ecfdf5;
+  margin-bottom: 14px;
+}
+.detail-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn-primary, .btn-link {
+  flex: 1;
+  min-width: 140px;
+  min-height: 46px;
+  border-radius: 14px;
+  font-family: Pretendard, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  cursor: pointer;
+  padding: 0 14px;
+}
+.btn-primary {
+  background: var(--amber);
+  color: #111827;
+  border: none;
+}
+.btn-link {
+  background: #1a284b;
+  color: #dbeafe;
+  border: 1px solid #354e88;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(20px);
+  background: #fbbf24;
+  color: #101622;
+  font-weight: 800;
+  font-size: 14px;
+  padding: 11px 18px;
+  border-radius: 999px;
+  box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 99;
+  white-space: nowrap;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.footer-note {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 18px;
+}
+.reset-btn {
+  appearance: none;
+  background: transparent;
+  border: 1px solid #36456b;
+  color: #9eb0d6;
+  font-family: Pretendard, sans-serif;
+  font-size: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  min-height: 36px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+.confirm-inline {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--rose-dim);
+  border: 1px solid rgba(251,113,133,0.45);
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12.5px;
+  color: #ffe4e6;
+}
+.confirm-inline button {
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 34px;
+}
+
+/* Language toggle */
+.lang-bar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+.lang-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  max-width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.lang-btn {
+  appearance: none;
+  min-width: 48px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-family: "JetBrains Mono", Pretendard, sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+}
+.lang-btn:active { transform: scale(0.96); }
+.lang-btn.active {
+  background: #23335e;
+  color: #fff;
+  border-color: var(--blue);
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="lang-bar">
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button type="button" class="lang-btn active" data-lang="kr" id="lang-kr" aria-pressed="true">KR</button>
+      <button type="button" class="lang-btn" data-lang="en" id="lang-en" aria-pressed="false">EN</button>
+      <button type="button" class="lang-btn" data-lang="es" id="lang-es" aria-pressed="false">ES</button>
+      <button type="button" class="lang-btn" data-lang="zh" id="lang-zh" aria-pressed="false">ZH</button>
+      <button type="button" class="lang-btn" data-lang="ja" id="lang-ja" aria-pressed="false">JA</button>
+    </div>
+  </div>
+
+  <!-- Main Map View -->
+  <div id="map-view">
+    <header class="hud">
+      <div class="hud-top">
+        <div class="brand">
+          <span class="brand-pic" aria-hidden="true" style="display:inline-flex;align-items:center;justify-content:center;font-size:28px;">🎮</span>
+          <div>
+            <h1 id="brand-title">풀스택 퀘스트</h1>
+            <div class="rank-line" id="rank-label">Lv.1 장비 루키 · 헬싱키대 Full Stack Open</div>
+          </div>
+        </div>
+        <div class="xp-pill" id="xp-pill">0 XP</div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-val" id="stat-cleared">0 / 15</div>
+          <div class="stat-lbl" id="lbl-cleared">클리어 파트</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="stat-quiz">0 / 30</div>
+          <div class="stat-lbl" id="lbl-quiz">정답 퀴즈</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="stat-combo">0</div>
+          <div class="stat-lbl" id="lbl-combo">최고 콤보</div>
+        </div>
+      </div>
+
+      <div class="xp-bar-wrap">
+        <div class="xp-bar-meta">
+          <span id="next-lv-text">다음 레벨까지 300 XP</span>
+          <span id="core-track-text">핵심 5학점(0~5): 0/6</span>
+        </div>
+        <div class="xp-bar"><i id="xp-fill"></i></div>
+      </div>
+    </header>
+
+    <div class="badges" id="badges-row">
+      <div class="badge" id="bdg-core"><div class="badge-icon">🎓</div><div class="badge-name">핵심 5학점</div></div>
+      <div class="badge" id="bdg-ts"><div class="badge-icon">🛡️</div><div class="badge-name">TS 정복</div></div>
+      <div class="badge" id="bdg-ops"><div class="badge-icon">🐳</div><div class="badge-name">배포·도커</div></div>
+      <div class="badge" id="bdg-all"><div class="badge-icon">👑</div><div class="badge-name">올클리어</div></div>
+    </div>
+
+    <nav class="tabs" aria-label="트랙 필터">
+      <button class="tab active" data-filter="all" id="tab-all">전체 (15)</button>
+      <button class="tab" data-filter="core" id="tab-core">핵심 0~5</button>
+      <button class="tab" data-filter="ext" id="tab-ext">심화 6~14</button>
+      <button class="tab" data-filter="todo" id="tab-todo">미완료만</button>
+    </nav>
+
+    <main class="stage-grid" id="stage-grid"></main>
+
+    <div class="footer-note">
+      <div id="footer-xp">퀴즈 정답 +50 XP · 미션 체크 +50 XP · 파트 올클리어 +100 XP</div>
+      <div style="margin-top:4px;">
+        <a id="prompt-link" href="prompt:풀스택 퀘스트 게임 진행상황 확인하고 오늘 할 파트 추천해 줘" style="color:#93c5fd;text-decoration:none;font-weight:700;">피클에게 오늘의 퀘스트 추천받기 →</a>
+      </div>
+      <button class="reset-btn" id="reset-trigger">진행 기록 초기화</button>
+      <div id="reset-confirm" class="view-hidden"></div>
+    </div>
+  </div>
+
+  <!-- Stage Detail View -->
+  <div id="detail-view" class="view-hidden">
+    <div class="detail-head">
+      <button class="btn-back" id="btn-back">← 맵으로</button>
+      <div class="xp-pill" id="detail-xp-pill">0 XP</div>
+    </div>
+
+    <div id="detail-clear-banner" class="clear-banner view-hidden">
+      CLEAR! 이 파트 퀴즈와 보스 미션을 모두 마쳤습니다 (+100 XP 획득)
+    </div>
+
+    <section class="detail-hero">
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;" id="detail-chips"></div>
+      <h2 id="detail-title"></h2>
+      <div style="font-size:13.5px;color:#b8c7e8;" id="detail-sub"></div>
+      <div class="eif-box" id="detail-eif"></div>
+      <ul class="summary-list" id="detail-summary"></ul>
+    </section>
+
+    <section class="section-card">
+      <h3><span id="lbl-detail-quiz">실전 퀴즈</span> <span id="detail-quiz-score" style="font-size:13px;color:var(--amber);">0/2</span></h3>
+      <div id="detail-quiz"></div>
+    </section>
+
+    <section class="section-card">
+      <h3><span id="lbl-detail-mission">보스 미션 (실습 체크)</span> <span id="detail-mission-score" style="font-size:13px;color:var(--green);">0/2</span></h3>
+      <div id="detail-missions"></div>
+    </section>
+
+    <div class="detail-actions">
+      <a class="btn-link" id="detail-official-link" href="https://fullstackopen.com/en/" target="_blank" rel="noopener">공식 페이지 열기</a>
+      <button class="btn-primary" id="btn-next-stage">다음 파트로 →</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STAGES_KR = [
+  {
+    id: 0, track: "core", code: "P0", title: "웹 앱의 기본 원리",
+    sub: "HTTP 요청·응답, SPA vs 전통 방식",
+    url: "https://fullstackopen.com/en/part0",
+    eif: "장비와 상위 서버(MES)가 메시지를 주고받는 것처럼, 브라우저와 웹 서버는 HTTP로 요청(Request)과 응답(Response)을 주고받아요.",
+    summary: [
+      "전통 웹은 페이지 이동마다 서버가 HTML 전체를 다시 내려줍니다.",
+      "SPA(Single Page App)는 최초 1회 로드 후 데이터(JSON)만 주고받습니다.",
+      "시퀀스 다이어그램으로 브라우저-서버 흐름을 먼저 그리는 습관이 핵심입니다."
+    ],
+    quizzes: [
+      { q: "SPA(싱글 페이지 앱)에서 새 데이터를 표시할 때 서버와 주로 주고받는 형식은?", opts: ["JSON 데이터만 주고받음", "매번 전체 HTML + 이미지 재전송", "EXE 실행 파일 전송"], a: 0, exp: "SPA는 JavaScript가 브라우저에서 화면을 갱신하고 서버에선 주로 JSON만 받아옵니다." },
+      { q: "HTTP 요청의 흐름을 시간순으로 시각화할 때 가장 알맞은 도식은?", opts: ["파이 차트", "시퀀스 다이어그램", "간트 차트"], a: 1, exp: "브라우저 → 서버 → 응답 흐름을 시간순으로 그리기에 시퀀스 다이어그램이 딱 맞습니다." }
+    ],
+    missions: [
+      "GitHub에 fullstack-open 저장소 만들기",
+      "브라우저 개발자도구(F12 → Network)로 요청 1건 확인해 보기"
+    ]
+  },
+  {
+    id: 1, track: "core", code: "P1", title: "React 입문",
+    sub: "컴포넌트, props, useState 상태 관리",
+    url: "https://fullstackopen.com/en/part1",
+    eif: "C# WinForms의 사용자 정의 컨트롤(UserControl)이 React 컴포넌트고, 속성 프로퍼티가 props, 화면 갱신용 필드가 useState예요.",
+    summary: [
+      "UI는 작은 컴포넌트 함수들의 조합(JSX)으로 만듭니다.",
+      "props는 부모가 자식에게 넘기는 읽기 전용 입력값입니다.",
+      "useState 상태가 바뀌면 React가 자동으로 화면을 다시 그립니다."
+    ],
+    quizzes: [
+      { q: "React에서 부모 컴포넌트가 자식에게 값을 전달할 때 쓰는 것은?", opts: ["props", "while 문", "CSS z-index"], a: 0, exp: "props는 부모→자식 방향으로 전달되는 읽기 전용 매개변수입니다." },
+      { q: "화면 숫자가 버튼 클릭마다 바뀌게 하려면 어떤 훅을 써야 할까요?", opts: ["useState", "console.log", "JSON.parse"], a: 0, exp: "일반 변수는 바꿔도 화면이 안 바뀌므로 반드시 useState로 상태를 관리해야 합니다." }
+    ],
+    missions: [
+      "counter 버튼(+1 / 초기화) React 컴포넌트 실행하기",
+      "Part 1 필수 과제 완료 후 제출 시스템에 등록하기"
+    ]
+  },
+  {
+    id: 2, track: "core", code: "P2", title: "서버와 통신하기",
+    sub: "map 렌더링, 폼, fetch/axios CRUD",
+    url: "https://fullstackopen.com/en/part2",
+    eif: "장비 목록을 ListView에 바인딩하듯 배열은 .map()으로 뿌리고, 상위 API 호출을 useEffect + fetch/axios로 처리합니다.",
+    summary: [
+      "배열 데이터를 화면 목록으로 그릴 때 .map()과 고유 key가 필요합니다.",
+      "외부 서버 데이터 불러오기는 useEffect 안에서 수행합니다.",
+      "POST/PUT/DELETE 요청으로 서버 데이터를 생성·수정·삭제합니다."
+    ],
+    quizzes: [
+      { q: "React에서 배열을 목록(<li>)으로 렌더링할 때 꼭 함께 넘겨야 하는 속성은?", opts: ["key", "href", "src"], a: 0, exp: "React가 어떤 항목이 바뀌었는지 효율적으로 찾으려면 고유한 key가 필수입니다." },
+      { q: "서버에서 초기 데이터를 딱 한 번 받아올 때 주로 쓰는 훅은?", opts: ["useEffect(..., [])", "useState(0)", "Math.random()"], a: 0, exp: "의존성 배열을 빈 배열([])로 둔 useEffect는 컴포넌트 최초 표시 시 1회 실행됩니다." }
+    ],
+    missions: [
+      "장비 목록 배열을 .map()으로 카드 형태로 출력해 보기",
+      "간단한 입력 폼으로 항목 추가·삭제(CRUD) 연결하기"
+    ]
+  },
+  {
+    id: 3, track: "core", code: "P3", title: "Node.js & Express 서버",
+    sub: "REST API, MongoDB 저장, 배포·ESLint",
+    url: "https://fullstackopen.com/en/part3",
+    eif: "EIF에서 TCP/REST로 장비 상태를 보고받는 수신 서버를 JavaScript(Node.js + Express)로 직접 만드는 단계예요!",
+    summary: [
+      "Express는 GET/POST/PUT/DELETE 주소(엔드포인트)를 간결하게 만듭니다.",
+      "MongoDB + Mongoose로 데이터를 JSON 문서 형태로 영구 저장합니다.",
+      "ESLint로 코드 품질을 검사하고 Render 등에 실제 URL로 배포합니다."
+    ],
+    quizzes: [
+      { q: "REST API에서 새 데이터를 서버에 '생성(추가)'할 때 쓰는 HTTP 메서드는?", opts: ["GET", "POST", "DELETE"], a: 1, exp: "조회는 GET, 생성은 POST, 수정은 PUT/PATCH, 삭제는 DELETE가 표준입니다." },
+      { q: "서버 코드를 인터넷에서 접속 가능하게 올릴 때 민감한 DB 주소는 어디에 숨길까요?", opts: ["환경 변수(.env)", "GitHub README 공개", "프론트엔드 버튼 텍스트"], a: 0, exp: "비밀번호와 DB URI는 절대 코드에 적지 않고 .env(환경 변수)로 분리합니다." }
+    ],
+    missions: [
+      "장비 상태 레코드 GET/POST REST API 2개 만들어 보기",
+      ".env 파일을 .gitignore에 넣어 보안 점검하기"
+    ]
+  },
+  {
+    id: 4, track: "core", code: "P4", title: "백엔드 테스트 & 인증",
+    sub: "구조 분리, 통합 테스트, JWT 로그인",
+    url: "https://fullstackopen.com/en/part4",
+    eif: "현장 FAT/SAT 시운전 테스트처럼 자동화된 API 테스트를 짜고, 작업자 권한 토큰(JWT)으로 인증을 지킵니다.",
+    summary: [
+      "routes·models·utils로 백엔드 폴더 구조를 깔끔하게 나눕니다.",
+      "API 자동 테스트로 배포 전 깨진 기능을 1초 만에 잡습니다.",
+      "비밀번호는 bcrypt로 해시 저장하고, 로그인 증표로 JWT 토큰을 발급합니다."
+    ],
+    quizzes: [
+      { q: "비밀번호를 DB에 저장할 때 가장 안전한 방법은?", opts: ["평문 그대로 저장", "bcrypt 등 해시 함수로 변환 저장", "주석으로 파일에 보관"], a: 1, exp: "해시 저장을 해야 DB가 유출돼도 원래 비밀번호를 바로 알 수 없습니다." },
+      { q: "로그인 성공 후 클라이언트가 요청마다 함께 보내는 디지털 신분증은?", opts: ["JWT 토큰", "favicon.ico", "README.md"], a: 0, exp: "JWT(JSON Web Token)를 Authorization 헤더에 담아 서버가 사용자 신원을 확인합니다." }
+    ],
+    missions: [
+      "백엔드 테스트 1개 이상 자동 실행해서 PASS 확인하기",
+      "JWT 로그인·인증 미들웨어 흐름 도식으로 정리하기"
+    ]
+  },
+  {
+    id: 5, track: "core", code: "P5", title: "React 테스트 & 라우터",
+    sub: "프론트 로그인, Testing Library, 핵심 5학점!",
+    url: "https://fullstackopen.com/en/part5",
+    eif: "화면 테스트와 페이지 이동(Router)을 마무리하는 관문! 여기까지 깨면 핵심 5학점 수료증 조건(Part 0~5)을 달성해요.",
+    summary: [
+      "프론트엔드에서 JWT 토큰을 받아 로그인 상태별 화면을 나눕니다.",
+      "Testing Library로 사용자 관점(버튼 클릭, 텍스트 표시) 테스트를 작성합니다.",
+      "Part 0~5 과제 72개(1등급)~116개(5등급) 완료 시 수료증 취득 가능!"
+    ],
+    quizzes: [
+      { q: "핵심 과정(Part 0~5)에서 5학점 수료증 최소 통과 과제 수(1등급)는?", opts: ["72개", "10개", "300개"], a: 0, exp: "공식 기준 72개=1등급, 83=2, 94=3, 105=4, 116=5등급입니다." },
+      { q: "React 화면 테스트의 가장 좋은 기준은?", opts: ["사용자가 보고 누르는 동작 기준", "내부 변수 이름만 검사", "배경색 코드만 검사"], a: 0, exp: "실제 사용자처럼 텍스트·역할(role)·클릭 결과를 검증해야 유지보수에 강합니다." }
+    ],
+    missions: [
+      "MY SUBMISSIONS에서 Part 0~5 제출 개수 점검하기",
+      "로그인/로그아웃 전환 UI를 React에서 구현해 보기"
+    ]
+  },
+  {
+    id: 6, track: "ext", code: "P6", title: "고급 상태 관리 (Zustand)",
+    sub: "2026-04 개편: Redux → Zustand",
+    url: "https://courses.mooc.fi/",
+    eif: "전역 설비 상태판(공유 메모리)처럼 여러 화면이 같은 데이터를 봐야 할 때 가볍게 쓰는 전역 스토어예요.",
+    summary: [
+      "props를 여러 단계 내려보내는 불편함(Prop Drilling)을 줄입니다.",
+      "2026년 4월 개편으로 복잡한 Redux 대신 간결한 Zustand를 배웁니다.",
+      "Part 6부터는 courses.mooc.fi 전용 페이지에서 진행합니다."
+    ],
+    quizzes: [
+      { q: "2026년 4월 개편 이후 Full Stack Open Part 6에서 주로 다루는 상태 관리 도구는?", opts: ["Zustand", "jQuery", "FTP"], a: 0, exp: "최신 커리큘럼에서 Redux 대신 훨씬 가볍고 직관적인 Zustand로 개편되었습니다." },
+      { q: "전역 상태 관리가 가장 유용한 상황은?", opts: ["여러 컴포넌트가 같은 로그인·필터 상태를 공유할 때", "단순 텍스트 1줄만 표시할 때", "이미지 파일 이름 바꿀 때"], a: 0, exp: "깊이 중첩된 컴포넌트끼리 상태를 공유할 때 코드가 크게 깔끔해집니다." }
+    ],
+    missions: [
+      "courses.mooc.fi에서 Part 6 개편 목차 열어 보기",
+      "Zustand 스토어 개념 3줄 노트 작성하기"
+    ]
+  },
+  {
+    id: 7, track: "ext", code: "P7", title: "커스텀 훅 & esbuild",
+    sub: "코드 재사용, Error Boundary, 단일 저장소",
+    url: "https://courses.mooc.fi/",
+    eif: "자주 쓰는 장비 통신 루틴을 공용 DLL/라이브러리로 묶듯, React 로직을 커스텀 훅(useXxx)으로 재사용해요.",
+    summary: [
+      "useField 같은 커스텀 훅으로 반복되는 상태 로직을 깔끔히 분리합니다.",
+      "Error Boundary로 한 부품 오류가 앱 전체를 멈추지 않게 막습니다.",
+      "Part 0~7을 마치면 '기본 과정 수료증' 1장이 별도 발급됩니다."
+    ],
+    quizzes: [
+      { q: "React 커스텀 훅 함수 이름은 반드시 어떤 접두사로 시작해야 할까요?", opts: ["use", "get", "init"], a: 0, exp: "React 규칙상 훅을 호출하는 커스텀 훅은 use로 시작해야 합니다(예: useFetch)." },
+      { q: "Error Boundary의 핵심 역할은?", opts: ["일부 컴포넌트 오류 시 앱 전체 다운 방지", "DB 자동 백업", "이미지 해상도 확대"], a: 0, exp: "에러가 난 영역만 대체 UI로 보여 줘서 전체 서비스가 죽는 것을 막아 줍니다." }
+    ],
+    missions: [
+      "반복되는 입력 폼 상태를 useField 훅으로 뽑아 보기",
+      "FE·BE 단일 저장소 폴더 구조 이해하기"
+    ]
+  },
+  {
+    id: 8, track: "ext", code: "P8", title: "GraphQL",
+    sub: "Apollo Server v5 · Client v4",
+    url: "https://courses.mooc.fi/",
+    eif: "REST가 정해진 패킷 테이블이라면, GraphQL은 '필요한 필드만 딱 골라 요청'하는 맞춤형 프로토콜이에요.",
+    summary: [
+      "단일 엔드포인트에서 클라이언트가 원하는 필드만 정확히 요청합니다.",
+      "오버페칭(쓸데없는 데이터까지 받기)과 언더페칭을 줄여 줍니다.",
+      "2026-01 기준 Apollo Server v5 / Client v4를 사용합니다."
+    ],
+    quizzes: [
+      { q: "GraphQL의 가장 큰 장점은?", opts: ["원하는 데이터 필드만 골라 1번에 요청 가능", "인터넷 없이 동작", "항상 SQL 없이 파일만 사용"], a: 0, exp: "Query로 필요한 항목만 지정해 네트워크 낭비를 줄일 수 있습니다." },
+      { q: "GraphQL에서 데이터를 '변경(생성/수정/삭제)'할 때 쓰는 연산은?", opts: ["Mutation", "Query", "Comment"], a: 0, exp: "조회는 Query, 변경은 Mutation, 실시간 구독은 Subscription입니다." }
+    ],
+    missions: [
+      "REST vs GraphQL 차이 2줄로 비교 정리하기",
+      "간단한 GraphQL Query 예제 1개 읽어 보기"
+    ]
+  },
+  {
+    id: 9, track: "ext", code: "P9", title: "TypeScript (C# 강점 폭발!)",
+    sub: "정적 타입, Zod 검증, Patientor 프로젝트",
+    url: "https://courses.mooc.fi/",
+    eif: "C#·Java 같은 정적 타입 언어의 인터페이스·제네릭 경험이 그대로 빛나는 최강 치트키 파트예요!",
+    summary: [
+      "JavaScript에 정적 타입을 붙여 실행 전에 버그를 잡습니다.",
+      "외부 입력(API 응답·폼)은 Zod로 런타임 검증까지 챙깁니다.",
+      "C# 개발자 출신이 가장 빠르게 흡수할 수 있는 파트입니다."
+    ],
+    quizzes: [
+      { q: "TypeScript가 순수 JavaScript보다 실무에서 유리한 핵심 이유는?", opts: ["컴파일(작성) 단계에서 타입 오류 사전 발견", "CPU 클럭 2배 향상", "CSS 없이 자동 디자인"], a: 0, exp: "오타·잘못된 인자 전달을 실행 전에 잡아 대규모 프로젝트 안정성을 높여 줍니다." },
+      { q: "외부에서 들어온 JSON이 실제 타입과 맞는지 실행 중(런타임)에 검증하는 도구는?", opts: ["Zod", "Photoshop", "Paint"], a: 0, exp: "TypeScript 타입은 런타임에 사라지므로 Zod 같은 스키마 검증기가 필수입니다." }
+    ],
+    missions: [
+      "C# class/interface를 TypeScript interface로 1개 옮겨 보기",
+      "Patientor 프로젝트 예제 구조 훑어보기"
+    ]
+  },
+  {
+    id: 10, track: "ext", code: "P10", title: "React Native (Expo)",
+    sub: "모바일 앱 만들기 (2026-04 Expo 갱신)",
+    url: "https://courses.mooc.fi/",
+    eif: "장비 모니터링 화면을 아이폰/안드로이드 앱으로도 확장하고 싶을 때 React 지식을 그대로 재사용합니다.",
+    summary: [
+      "React 문법 그대로 iOS·Android 네이티브 앱을 개발합니다.",
+      "Expo를 쓰면 복잡한 Xcode/Android Studio 세팅 없이 빠르게 테스트합니다.",
+      "웹 개발과 달리 div/p 대신 View/Text 컴포넌트를 사용합니다."
+    ],
+    quizzes: [
+      { q: "React Native에서 웹의 <div> 대신 쓰는 기본 레이아웃 컴포넌트는?", opts: ["<View>", "<table>", "<header>"], a: 0, exp: "React Native는 <View>(컨테이너)와 <Text>(글자)를 기본으로 사용합니다." },
+      { q: "React Native 입문·실습을 쉽게 해 주는 프레임워크(2026-04 반영)는?", opts: ["Expo", "BIOS", "CMD"], a: 0, exp: "Expo Go로 폰에서 QR만 찍어 바로 내 앱을 테스트할 수 있습니다." }
+    ],
+    missions: [
+      "선택 트랙: 모바일 대시보드 아이디어 1줄 메모하기",
+      "Expo 공식 문서 첫 화면 구경하기"
+    ]
+  },
+  {
+    id: 11, track: "ext", code: "P11", title: "CI/CD 자동화",
+    sub: "GitHub Actions, 자동 테스트·배포",
+    url: "https://courses.mooc.fi/",
+    eif: "현장 Set-Up 때마다 수동 복사하던 절차를, push 한 번으로 '자동 검사→빌드→배포'되게 자동화하는 단계예요.",
+    summary: [
+      "CI(지속적 통합): 코드 올릴 때마다 자동 테스트·린트를 실행합니다.",
+      "CD(지속적 배포): 테스트를 통과한 코드만 서버에 자동 반영합니다.",
+      "GitHub Actions(.github/workflows)로 YAML 파일에 파이프라인을 적습니다."
+    ],
+    quizzes: [
+      { q: "CI(지속적 통합)의 핵심 목적은?", opts: ["코드 병합 시 자동 테스트로 오류 조기 발견", "모니터 밝기 조절", "프린터 드라이버 설치"], a: 0, exp: "작은 변경마다 자동 검증해서 대형 장애를 예방합니다." },
+      { q: "GitHub 저장소에서 자동화 워크플로를 정의하는 파일 형식은?", opts: ["YAML(.yml)", "JPG", "MP3"], a: 0, exp: ".github/workflows/*.yml 파일에 테스트·빌드·배포 단계를 작성합니다." }
+    ],
+    missions: [
+      "내 저장소 README에 CI/CD 도입 목표 1줄 적기",
+      "GitHub Actions 기본 워크플로 예제 1개 읽어 보기"
+    ]
+  },
+  {
+    id: 12, track: "ext", code: "P12", title: "Containers (Docker)",
+    sub: "어디서나 똑같이 실행되는 환경 묶기",
+    url: "https://courses.mooc.fi/",
+    eif: "Docker Desktop으로 개발·배포 환경 차이를 줄여 '내 컴에선 되는데?' 문제를 완벽하게 끝내 줍니다.",
+    summary: [
+      "앱·런타임·설정을 하나의 컨테이너 이미지로 포장해 배포합니다.",
+      "Dockerfile로 이미지를 정의하고, docker-compose로 DB+서버를 한 번에 띄웁니다.",
+      "로컬·테스트·운영 환경을 똑같이 맞춰 현장 트러블을 크게 줄입니다."
+    ],
+    quizzes: [
+      { q: "Docker 컨테이너를 쓰는 가장 큰 이유는?", opts: ["어느 환경에서나 똑같은 실행 환경 보장", "CPU 물리 코어 증가", "배터리 수명 10배"], a: 0, exp: "OS·라이브러리 버전 차이로 생기는 배포 오류를 원천 차단합니다." },
+      { q: "여러 컨테이너(예: 웹서버 + DB)를 한꺼번에 정의·실행하는 도구는?", opts: ["Docker Compose", "PowerPoint", "Excel"], a: 0, exp: "docker-compose.yml 하나로 멀티 컨테이너 스택을 한 명령에 올립니다." }
+    ],
+    missions: [
+      "PC의 Docker Desktop에서 docker --version 확인해 보기",
+      "Dockerfile 4줄 기본 구조(FROM/WORKDIR/COPY/CMD) 외우기"
+    ]
+  },
+  {
+    id: 13, track: "ext", code: "P13", title: "관계형 DB (PostgreSQL)",
+    sub: "SQL, Sequelize ORM, 마이그레이션",
+    url: "https://courses.mooc.fi/",
+    eif: "예전에 보셨던 Oracle/MySQL(SQL) 감각이 그대로 통하는 파트! 장비 이력처럼 관계가 뚜렷한 데이터에 딱 맞아요.",
+    summary: [
+      "PostgreSQL은 실무·AI(pgvector)에서 가장 많이 쓰이는 오픈소스 RDB입니다.",
+      "ORM(Sequelize 등)으로 JS/TS 코드와 테이블을 깔끔하게 연결합니다.",
+      "마이그레이션으로 테이블 구조 변경 이력을 안전하게 관리합니다."
+    ],
+    quizzes: [
+      { q: "테이블 구조(컬럼 추가 등)의 변경 이력을 버전 관리하는 기법은?", opts: ["마이그레이션(Migration)", "디스크 조각모음", "스크린샷"], a: 0, exp: "마이그레이션 파일로 팀원과 운영 서버 DB 스키마를 안전하게 동기화합니다." },
+      { q: "PostgreSQL과 가장 잘 맞는 데이터 형태는?", opts: ["표·관계·무결성이 중요한 정형 데이터", "랜덤 동영상 스트림 원본", "무압축 BMP 사진만"], a: 0, exp: "장비 이력, 주문·결제, 사용자 권한 등 관계가 뚜렷한 업무 데이터에 최강입니다." }
+    ],
+    missions: [
+      "장비(machines) ↔ 알람(alarms) 1:N 테이블 관계 그려 보기",
+      "MongoDB vs PostgreSQL 차이 2줄 정리하기"
+    ]
+  },
+  {
+    id: 14, track: "ext", code: "P14", title: "Next.js 풀스택 (신설!)",
+    sub: "2026-04-25 신설 · 과제 26개",
+    url: "https://courses.mooc.fi/",
+    eif: "프론트(React) + 백엔드(API) + 배포를 한 프레임워크에 통합한 최종 보스 스테이지예요!",
+    summary: [
+      "2026년 4월 25일 신설된 최신 풀스택 파트(과제 26개).",
+      "서버 컴포넌트·SSR로 초기 화면 로딩 속도와 SEO를 동시에 잡습니다.",
+      "Hybrid Full Stack 포트폴리오의 최종 완성 단계로 딱 어울립니다."
+    ],
+    quizzes: [
+      { q: "2026년 4월 신설된 Full Stack Open Part 14의 주제는?", opts: ["Next.js", "COBOL", "Flash"], a: 0, exp: "최신 통합 React 풀스택 프레임워크 Next.js가 Part 14로 추가되었습니다." },
+      { q: "서버에서 HTML을 미리 만들어 보내는(SSR) 방식의 큰 장점은?", opts: ["초기 로딩 체감 속도·검색엔진 노출(SEO) 유리", "브라우저 설치 불필요", "와이파이 없이 접속"], a: 0, exp: "검색엔진이 내용을 바로 읽을 수 있고 첫 화면 표시가 빨라집니다." }
+    ],
+    missions: [
+      "장비 대시보드 최종 포트폴리오 이름 하나 정해 보기",
+      "올클리어 후 피클과 AI 통합(Phase 3) 로드맵 이어가기"
+    ]
+  }
+];
+
+const STAGES_EN = [
+  {
+    id: 0, track: "core", code: "P0", title: "How Web Apps Work",
+    sub: "HTTP requests & responses, SPA vs. traditional pages",
+    url: "https://fullstackopen.com/en/part0",
+    eif: "Just as equipment and the upper server (MES) exchange messages, the browser and the web server exchange requests and responses over HTTP.",
+    summary: [
+      "In a traditional web app, the server sends back the full HTML on every page change.",
+      "A SPA (Single Page App) loads once and then exchanges only data (JSON).",
+      "The key habit is to draw the browser–server flow in a sequence diagram first."
+    ],
+    quizzes: [
+      { q: "When a SPA (Single Page App) shows new data, what does it mainly exchange with the server?", opts: ["Only JSON data", "The full HTML + images every time", "An EXE executable file"], a: 0, exp: "In a SPA, JavaScript updates the screen in the browser and mainly fetches JSON from the server." },
+      { q: "Which diagram best visualizes the flow of an HTTP request over time?", opts: ["Pie chart", "Sequence diagram", "Gantt chart"], a: 1, exp: "A sequence diagram is a perfect fit for drawing the browser → server → response flow in time order." }
+    ],
+    missions: [
+      "Create the fullstack-open repository on GitHub",
+      "Check 1 request with browser DevTools (F12 → Network)"
+    ]
+  },
+  {
+    id: 1, track: "core", code: "P1", title: "Intro to React",
+    sub: "Components, props, state with useState",
+    url: "https://fullstackopen.com/en/part1",
+    eif: "A C# WinForms custom control (UserControl) is a React component, its properties are props, and the field that refreshes the screen is useState.",
+    summary: [
+      "The UI is built by combining small component functions (JSX).",
+      "props are read-only inputs passed from parent to child.",
+      "When useState state changes, React redraws the screen automatically."
+    ],
+    quizzes: [
+      { q: "In React, what is used to pass a value from a parent component to a child?", opts: ["props", "while loop", "CSS z-index"], a: 0, exp: "props are read-only parameters passed from parent to child." },
+      { q: "Which hook should you use to make the number on screen change on every button click?", opts: ["useState", "console.log", "JSON.parse"], a: 0, exp: "Changing a plain variable doesn't update the screen, so state must be managed with useState." }
+    ],
+    missions: [
+      "Run a React counter component (+1 / reset buttons)",
+      "Complete Part 1 required exercises and register them in the submission system"
+    ]
+  },
+  {
+    id: 2, track: "core", code: "P2", title: "Talking to the Server",
+    sub: "Rendering with map, forms, fetch/axios CRUD",
+    url: "https://fullstackopen.com/en/part2",
+    eif: "Just like binding an equipment list to a ListView, you render arrays with .map() and handle calls to the upper API with useEffect + fetch/axios.",
+    summary: [
+      "To draw array data as a list on screen you need .map() and a unique key.",
+      "Fetching data from an external server is done inside useEffect.",
+      "POST/PUT/DELETE requests create, update, and delete server data."
+    ],
+    quizzes: [
+      { q: "When rendering an array as a list (<li>) in React, which attribute must always be passed?", opts: ["key", "href", "src"], a: 0, exp: "A unique key is essential for React to efficiently find which item changed." },
+      { q: "Which hook is usually used to fetch initial data from the server just once?", opts: ["useEffect(..., [])", "useState(0)", "Math.random()"], a: 0, exp: "A useEffect with an empty dependency array ([]) runs once when the component first appears." }
+    ],
+    missions: [
+      "Render an equipment list array as cards with .map()",
+      "Connect a simple input form to add and delete items (CRUD)"
+    ]
+  },
+  {
+    id: 3, track: "core", code: "P3", title: "Node.js & Express Server",
+    sub: "REST API, MongoDB storage, deployment & ESLint",
+    url: "https://fullstackopen.com/en/part3",
+    eif: "This is the step where you build, in JavaScript (Node.js + Express), the receiving server that reports equipment status over TCP/REST, just like in EIF!",
+    summary: [
+      "Express defines GET/POST/PUT/DELETE routes (endpoints) concisely.",
+      "MongoDB + Mongoose persist data as JSON documents.",
+      "ESLint checks code quality, and you deploy to a real URL on Render or similar."
+    ],
+    quizzes: [
+      { q: "In a REST API, which HTTP method creates (adds) new data on the server?", opts: ["GET", "POST", "DELETE"], a: 1, exp: "The standard is GET to read, POST to create, PUT/PATCH to update, DELETE to remove." },
+      { q: "When putting server code online, where do you hide the sensitive database address?", opts: ["Environment variables (.env)", "In a public GitHub README", "In a frontend button label"], a: 0, exp: "Passwords and the DB URI are never written in code; they are kept separately in .env (environment variables)." }
+    ],
+    missions: [
+      "Build 2 REST API endpoints (GET/POST) for equipment status records",
+      "Add the .env file to .gitignore and review security"
+    ]
+  },
+  {
+    id: 4, track: "core", code: "P4", title: "Backend Testing & Auth",
+    sub: "Structure separation, integration tests, JWT login",
+    url: "https://fullstackopen.com/en/part4",
+    eif: "Like FAT/SAT commissioning tests in the field, you write automated API tests and protect authentication with an operator permission token (JWT).",
+    summary: [
+      "Split the backend cleanly into routes, models, and utils.",
+      "Automated API tests catch broken features in a second before deployment.",
+      "Passwords are hashed with bcrypt, and a JWT token is issued as the login credential."
+    ],
+    quizzes: [
+      { q: "What is the safest way to store a password in the database?", opts: ["As plain text", "Hashed with a function like bcrypt", "Kept in a file comment"], a: 1, exp: "Hashing means even if the database leaks, the original password can't be read directly." },
+      { q: "After logging in, what digital ID does the client send with every request?", opts: ["JWT token", "favicon.ico", "README.md"], a: 0, exp: "The server checks the user's identity with the JWT (JSON Web Token) in the Authorization header." }
+    ],
+    missions: [
+      "Run at least 1 backend test automatically and confirm it passes",
+      "Draw a diagram of the JWT login and auth middleware flow"
+    ]
+  },
+  {
+    id: 5, track: "core", code: "P5", title: "React Testing & Router",
+    sub: "Frontend login, Testing Library, Core 5 credits!",
+    url: "https://fullstackopen.com/en/part5",
+    eif: "The final gate for screen tests and page navigation (Router)! Clear this and you meet the Core 5-credit certificate requirement (Part 0~5).",
+    summary: [
+      "The frontend receives the JWT token and shows different screens for each login state.",
+      "With Testing Library you write tests from the user's point of view (button clicks, visible text).",
+      "Complete 72 (grade 1) to 116 (grade 5) exercises in Part 0~5 to earn the certificate!"
+    ],
+    quizzes: [
+      { q: "In the core course (Part 0~5), what is the minimum number of exercises for the 5-credit certificate (grade 1)?", opts: ["72", "10", "300"], a: 0, exp: "Official scale: 72 = grade 1, 83 = 2, 94 = 3, 105 = 4, 116 = grade 5." },
+      { q: "What is the best criterion for testing a React screen?", opts: ["What the user sees and clicks", "Checking only internal variable names", "Checking only background color codes"], a: 0, exp: "Verifying text, roles, and click results like a real user makes tests resilient to refactoring." }
+    ],
+    missions: [
+      "Check your Part 0~5 submission count in MY SUBMISSIONS",
+      "Implement a login/logout toggle UI in React"
+    ]
+  },
+  {
+    id: 6, track: "ext", code: "P6", title: "Advanced State Management (Zustand)",
+    sub: "April 2026 update: Redux → Zustand",
+    url: "https://courses.mooc.fi/",
+    eif: "It's a lightweight global store for when several screens need to see the same data, like a shared plant status board (shared memory).",
+    summary: [
+      "It reduces the hassle of passing props down many levels (Prop Drilling).",
+      "With the April 2026 update you learn the concise Zustand instead of complex Redux.",
+      "From Part 6 onward, work is done on the dedicated courses.mooc.fi page."
+    ],
+    quizzes: [
+      { q: "After the April 2026 update, which state management tool is mainly used in Full Stack Open Part 6?", opts: ["Zustand", "jQuery", "FTP"], a: 0, exp: "The latest curriculum replaced Redux with Zustand, which is much lighter and more intuitive." },
+      { q: "When is global state management most useful?", opts: ["When several components share the same login or filter state", "When displaying just one line of text", "When renaming an image file"], a: 0, exp: "Sharing state across deeply nested components makes the code much cleaner." }
+    ],
+    missions: [
+      "Open the renewed Part 6 syllabus on courses.mooc.fi",
+      "Write a 3-line note on the Zustand store concept"
+    ]
+  },
+  {
+    id: 7, track: "ext", code: "P7", title: "Custom Hooks & esbuild",
+    sub: "Code reuse, Error Boundary, single repository",
+    url: "https://courses.mooc.fi/",
+    eif: "Just like packaging a frequently used equipment communication routine into a shared DLL/library, you reuse React logic as custom hooks (useXxx).",
+    summary: [
+      "Custom hooks like useField cleanly separate repeated state logic.",
+      "Error Boundary stops a single component error from halting the whole app.",
+      "Finishing Part 0~7 issues a separate 'Basic Course Certificate'."
+    ],
+    quizzes: [
+      { q: "What prefix must a React custom hook's name always start with?", opts: ["use", "get", "init"], a: 0, exp: "By React's rules, a custom hook that calls hooks must start with use (e.g., useFetch)." },
+      { q: "What is the key role of an Error Boundary?", opts: ["Prevent the whole app from crashing when some component fails", "Automatic DB backup", "Increase image resolution"], a: 0, exp: "It shows a fallback UI only in the failed area, keeping the whole service from going down." }
+    ],
+    missions: [
+      "Extract repeated form state into a useField hook",
+      "Understand the single-repository folder structure for FE and BE"
+    ]
+  },
+  {
+    id: 8, track: "ext", code: "P8", title: "GraphQL",
+    sub: "Apollo Server v5 · Client v4",
+    url: "https://courses.mooc.fi/",
+    eif: "If REST is a fixed packet table, GraphQL is a custom protocol that requests exactly the fields you need.",
+    summary: [
+      "From a single endpoint, the client requests exactly the fields it wants.",
+      "It reduces overfetching (receiving unneeded data) and underfetching.",
+      "As of January 2026, it uses Apollo Server v5 / Client v4."
+    ],
+    quizzes: [
+      { q: "What is GraphQL's biggest advantage?", opts: ["Pick only the data fields you want and request them in one go", "Works without the internet", "Always uses only files, no SQL"], a: 0, exp: "With a Query you specify only the needed fields and cut network waste." },
+      { q: "In GraphQL, which operation changes (creates/updates/deletes) data?", opts: ["Mutation", "Query", "Comment"], a: 0, exp: "Query reads, Mutation changes, and Subscription is for real-time updates." }
+    ],
+    missions: [
+      "Summarize the REST vs GraphQL difference in 2 lines",
+      "Read 1 simple GraphQL Query example"
+    ]
+  },
+  {
+    id: 9, track: "ext", code: "P9", title: "TypeScript (Your C# edge unleashed!)",
+    sub: "Static types, Zod validation, Patientor project",
+    url: "https://courses.mooc.fi/",
+    eif: "This is the ultimate cheat-code part where your interface and generics experience from statically typed languages like C# and Java shines!",
+    summary: [
+      "Add static types to JavaScript to catch bugs before running.",
+      "External inputs (API responses, forms) get runtime validation too with Zod.",
+      "This is the part C# developers absorb the fastest."
+    ],
+    quizzes: [
+      { q: "What is the main reason TypeScript beats plain JavaScript in real work?", opts: ["Type errors are caught early at compile (writing) time", "Doubles CPU clock speed", "Auto-designs without CSS"], a: 0, exp: "Catching typos and wrong arguments before execution makes large projects more stable." },
+      { q: "Which tool validates at runtime that external JSON matches the real type?", opts: ["Zod", "Photoshop", "Paint"], a: 0, exp: "TypeScript types vanish at runtime, so a schema validator like Zod is essential." }
+    ],
+    missions: [
+      "Port 1 C# class/interface to a TypeScript interface",
+      "Skim the structure of the Patientor project example"
+    ]
+  },
+  {
+    id: 10, track: "ext", code: "P10", title: "React Native (Expo)",
+    sub: "Build mobile apps (Expo refresh 2026-04)",
+    url: "https://courses.mooc.fi/",
+    eif: "When you want to extend an equipment monitoring screen to an iPhone/Android app, you reuse your React knowledge as is.",
+    summary: [
+      "Build native iOS and Android apps with the same React syntax.",
+      "With Expo you test quickly without complex Xcode/Android Studio setup.",
+      "Unlike web development, you use View/Text components instead of div/p."
+    ],
+    quizzes: [
+      { q: "In React Native, which basic layout component replaces the web's <div>?", opts: ["<View>", "<table>", "<header>"], a: 0, exp: "React Native uses <View> (container) and <Text> (text) as basics." },
+      { q: "Which framework makes getting started and practicing React Native easy (as of 2026-04)?", opts: ["Expo", "BIOS", "CMD"], a: 0, exp: "With Expo Go you just scan a QR code on your phone to test your app right away." }
+    ],
+    missions: [
+      "Optional track: note a mobile dashboard idea in 1 line",
+      "Look around the first page of the official Expo docs"
+    ]
+  },
+  {
+    id: 11, track: "ext", code: "P11", title: "CI/CD Automation",
+    sub: "GitHub Actions, automatic test & deploy",
+    url: "https://courses.mooc.fi/",
+    eif: "This is the step that turns the manual copy routine at every field Set-Up into 'check → build → deploy' automatically with one push.",
+    summary: [
+      "CI (Continuous Integration): run tests and lint automatically on every code push.",
+      "CD (Continuous Deployment): only code that passes tests is applied to the server automatically.",
+      "Write the pipeline in a YAML file with GitHub Actions (.github/workflows)."
+    ],
+    quizzes: [
+      { q: "What is the main purpose of CI (Continuous Integration)?", opts: ["Catch errors early with automated tests when merging code", "Adjust monitor brightness", "Install printer drivers"], a: 0, exp: "Automated verification of every small change prevents major outages." },
+      { q: "Which file format defines an automated workflow in a GitHub repository?", opts: ["YAML (.yml)", "JPG", "MP3"], a: 0, exp: "Test, build, and deploy steps are written in a .github/workflows/*.yml file." }
+    ],
+    missions: [
+      "Write a 1-line CI/CD goal in your repository README",
+      "Read 1 basic GitHub Actions workflow example"
+    ]
+  },
+  {
+    id: 12, track: "ext", code: "P12", title: "Containers (Docker)",
+    sub: "Pack an environment that runs the same everywhere",
+    url: "https://courses.mooc.fi/",
+    eif: "Docker Desktop reduces the gap between development and deployment environments and ends the 'but it works on my machine' problem for good.",
+    summary: [
+      "Package the app, runtime, and settings into one container image and deploy it.",
+      "Define the image with a Dockerfile, and start DB + server together with docker-compose.",
+      "Matching local, test, and production environments cuts field trouble dramatically."
+    ],
+    quizzes: [
+      { q: "What is the biggest reason to use Docker containers?", opts: ["Guarantee the same runtime environment anywhere", "More physical CPU cores", "10x battery life"], a: 0, exp: "It blocks deployment errors caused by OS and library version differences at the source." },
+      { q: "Which tool defines and runs several containers (e.g., web server + DB) at once?", opts: ["Docker Compose", "PowerPoint", "Excel"], a: 0, exp: "One docker-compose.yml brings up a multi-container stack with a single command." }
+    ],
+    missions: [
+      "Check docker --version in Docker Desktop on your PC",
+      "Memorize the 4-line basic Dockerfile structure (FROM/WORKDIR/COPY/CMD)"
+    ]
+  },
+  {
+    id: 13, track: "ext", code: "P13", title: "Relational DB (PostgreSQL)",
+    sub: "SQL, Sequelize ORM, migrations",
+    url: "https://courses.mooc.fi/",
+    eif: "The part where your old Oracle/MySQL (SQL) intuition applies directly! Perfect for data with clear relationships, like equipment history.",
+    summary: [
+      "PostgreSQL is the most widely used open-source RDB in industry and AI (pgvector).",
+      "Connect JS/TS code and tables cleanly with an ORM (like Sequelize).",
+      "Manage schema change history safely with migrations."
+    ],
+    quizzes: [
+      { q: "Which technique versions the change history of a table structure (like adding a column)?", opts: ["Migration", "Disk defragmentation", "Screenshot"], a: 0, exp: "Migration files keep the database schema safely in sync between teammates and production." },
+      { q: "Which data type fits PostgreSQL best?", opts: ["Structured data where tables, relations, and integrity matter", "Raw random video streams", "Only uncompressed BMP photos"], a: 0, exp: "It's strongest for business data with clear relations: equipment history, orders and payments, user permissions." }
+    ],
+    missions: [
+      "Draw the 1:N table relation between machines and alarms",
+      "Summarize the MongoDB vs PostgreSQL difference in 2 lines"
+    ]
+  },
+  {
+    id: 14, track: "ext", code: "P14", title: "Next.js Full Stack (New!)",
+    sub: "Added 2026-04-25 · 26 exercises",
+    url: "https://courses.mooc.fi/",
+    eif: "The final boss stage, integrating frontend (React) + backend (API) + deployment into one framework!",
+    summary: [
+      "The newest full-stack part, added on April 25, 2026 (26 exercises).",
+      "Server Components and SSR improve first-load speed and SEO at the same time.",
+      "A perfect final step for a Hybrid Full Stack portfolio."
+    ],
+    quizzes: [
+      { q: "What is the topic of Full Stack Open Part 14, added in April 2026?", opts: ["Next.js", "COBOL", "Flash"], a: 0, exp: "The newest integrated React full-stack framework, Next.js, was added as Part 14." },
+      { q: "What is the big advantage of the server pre-building the HTML (SSR)?", opts: ["Better perceived first-load speed and search engine visibility (SEO)", "No browser needed", "Connect without Wi-Fi"], a: 0, exp: "Search engines can read the content immediately, and the first screen appears faster." }
+    ],
+    missions: [
+      "Pick a final portfolio name for the equipment dashboard",
+      "After clearing everything, continue the AI integration (Phase 3) roadmap with Pickle"
+    ]
+  }
+];
+
+const STAGES_ES = [
+  {
+    id: 0, track: "core", code: "P0", title: "Fundamentos de las aplicaciones web",
+    sub: "Peticiones y respuestas HTTP, SPA vs. método tradicional",
+    url: "https://fullstackopen.com/en/part0",
+    eif: "Así como el equipo y el servidor superior (MES) intercambian mensajes, el navegador y el servidor web intercambian peticiones (Request) y respuestas (Response) mediante HTTP.",
+    summary: [
+      "En la web tradicional, el servidor devuelve todo el HTML de nuevo cada vez que cambias de página.",
+      "Una SPA (Single Page App) se carga una sola vez y después solo intercambia datos (JSON).",
+      "La clave es acostumbrarse a dibujar primero el flujo navegador-servidor con un diagrama de secuencia."
+    ],
+    quizzes: [
+      { q: "En una SPA (Single Page App), ¿qué formato se intercambia principalmente con el servidor para mostrar datos nuevos?", opts: ["Solo datos JSON", "Se reenvía todo el HTML + imágenes cada vez", "Se envía un archivo ejecutable EXE"], a: 0, exp: "En una SPA, JavaScript actualiza la pantalla en el navegador y del servidor solo se pide principalmente JSON." },
+      { q: "¿Cuál es el diagrama más adecuado para visualizar el flujo de una petición HTTP en orden temporal?", opts: ["Gráfico circular (pastel)", "Diagrama de secuencia", "Diagrama de Gantt"], a: 1, exp: "El diagrama de secuencia es ideal para dibujar el flujo navegador → servidor → respuesta en orden temporal." }
+    ],
+    missions: [
+      "Crear el repositorio fullstack-open en GitHub",
+      "Revisar 1 petición con las herramientas de desarrollo del navegador (F12 → Network)"
+    ]
+  },
+  {
+    id: 1, track: "core", code: "P1", title: "Introducción a React",
+    sub: "Componentes, props y manejo de estado con useState",
+    url: "https://fullstackopen.com/en/part1",
+    eif: "Un control personalizado (UserControl) de C# WinForms es un componente de React, sus propiedades son props y el campo que refresca la pantalla es useState.",
+    summary: [
+      "La interfaz se construye combinando funciones pequeñas llamadas componentes (JSX).",
+      "props son valores de entrada de solo lectura que el padre pasa al hijo.",
+      "Cuando cambia el estado de useState, React vuelve a dibujar la pantalla automáticamente."
+    ],
+    quizzes: [
+      { q: "¿Qué se usa en React para que un componente padre pase un valor a un hijo?", opts: ["props", "Bucle while", "CSS z-index"], a: 0, exp: "props son parámetros de solo lectura que viajan del padre al hijo." },
+      { q: "¿Qué hook debes usar para que el número de la pantalla cambie con cada clic del botón?", opts: ["useState", "console.log", "JSON.parse"], a: 0, exp: "Una variable normal no actualiza la pantalla al cambiarla, así que el estado debe manejarse con useState." }
+    ],
+    missions: [
+      "Ejecutar un componente React con botón counter (+1 / reiniciar)",
+      "Completar los ejercicios obligatorios del Part 1 y registrarlos en el sistema de envío"
+    ]
+  },
+  {
+    id: 2, track: "core", code: "P2", title: "Comunicarse con el servidor",
+    sub: "Renderizado con map, formularios y CRUD con fetch/axios",
+    url: "https://fullstackopen.com/en/part2",
+    eif: "Como enlazar una lista de equipos a un ListView, el arreglo se despliega con .map() y las llamadas a la API superior se manejan con useEffect + fetch/axios.",
+    summary: [
+      "Para dibujar un arreglo como lista en pantalla se necesitan .map() y un key único.",
+      "La carga de datos de un servidor externo se hace dentro de useEffect.",
+      "Con peticiones POST/PUT/DELETE se crean, modifican y eliminan datos en el servidor."
+    ],
+    quizzes: [
+      { q: "Al renderizar un arreglo como lista (<li>) en React, ¿qué atributo debe pasarse obligatoriamente?", opts: ["key", "href", "src"], a: 0, exp: "Un key único es indispensable para que React detecte eficientemente qué elemento cambió." },
+      { q: "¿Qué hook se usa normalmente para traer los datos iniciales del servidor una sola vez?", opts: ["useEffect(..., [])", "useState(0)", "Math.random()"], a: 0, exp: "Un useEffect con el arreglo de dependencias vacío ([]) se ejecuta una sola vez cuando el componente se muestra por primera vez." }
+    ],
+    missions: [
+      "Mostrar un arreglo de equipos como tarjetas usando .map()",
+      "Conectar un formulario sencillo para agregar y eliminar elementos (CRUD)"
+    ]
+  },
+  {
+    id: 3, track: "core", code: "P3", title: "Servidor Node.js & Express",
+    sub: "REST API, almacenamiento en MongoDB, despliegue y ESLint",
+    url: "https://fullstackopen.com/en/part3",
+    eif: "¡Es la etapa en la que construyes en JavaScript (Node.js + Express) el servidor receptor que recibe el estado de los equipos por TCP/REST, como en EIF!",
+    summary: [
+      "Express crea de forma concisa las rutas (endpoints) GET/POST/PUT/DELETE.",
+      "Con MongoDB + Mongoose los datos se guardan de forma permanente como documentos JSON.",
+      "Con ESLint se revisa la calidad del código y se despliega con una URL real en Render, por ejemplo."
+    ],
+    quizzes: [
+      { q: "En una REST API, ¿qué método HTTP se usa para 'crear (agregar)' datos nuevos en el servidor?", opts: ["GET", "POST", "DELETE"], a: 1, exp: "El estándar es: consultar = GET, crear = POST, modificar = PUT/PATCH, eliminar = DELETE." },
+      { q: "Al publicar el código del servidor en internet, ¿dónde se oculta la dirección sensible de la base de datos?", opts: ["Variables de entorno (.env)", "Publicándola en el README de GitHub", "En el texto de un botón del frontend"], a: 0, exp: "Las contraseñas y la URI de la base de datos nunca se escriben en el código: se separan en .env (variables de entorno)." }
+    ],
+    missions: [
+      "Crear 2 endpoints REST (GET/POST) para registros de estado de equipos",
+      "Agregar el archivo .env a .gitignore y revisar la seguridad"
+    ]
+  },
+  {
+    id: 4, track: "core", code: "P4", title: "Pruebas de backend y autenticación",
+    sub: "Separación de estructura, pruebas de integración y login con JWT",
+    url: "https://fullstackopen.com/en/part4",
+    eif: "Como las pruebas de puesta en marcha FAT/SAT en campo, escribes pruebas automatizadas de API y proteges la autenticación con un token de permisos del operador (JWT).",
+    summary: [
+      "El backend se organiza limpiamente en carpetas routes, models y utils.",
+      "Con pruebas automáticas de API detectas en un segundo una función rota antes del despliegue.",
+      "La contraseña se guarda con hash de bcrypt y se emite un token JWT como credencial de inicio de sesión."
+    ],
+    quizzes: [
+      { q: "¿Cuál es la forma más segura de guardar una contraseña en la base de datos?", opts: ["Guardarla tal cual, en texto plano", "Convertirla con una función hash como bcrypt", "Anotarla en un comentario dentro de un archivo"], a: 1, exp: "Con hash, aunque se filtre la base de datos, no se puede saber la contraseña original de inmediato." },
+      { q: "Después de iniciar sesión, ¿qué credencial digital envía el cliente en cada petición?", opts: ["Token JWT", "favicon.ico", "README.md"], a: 0, exp: "El servidor verifica la identidad del usuario con el JWT (JSON Web Token) en el encabezado Authorization." }
+    ],
+    missions: [
+      "Ejecutar automáticamente al menos 1 prueba de backend y confirmar que da PASS",
+      "Resumir en un diagrama el flujo del login JWT y el middleware de autenticación"
+    ]
+  },
+  {
+    id: 5, track: "core", code: "P5", title: "Pruebas de React y router",
+    sub: "Login en el frontend, Testing Library y ¡los 5 créditos del núcleo!",
+    url: "https://fullstackopen.com/en/part5",
+    eif: "¡La puerta final de las pruebas de pantalla y la navegación entre páginas (Router)! Al superar hasta aquí cumples el requisito del certificado de 5 créditos del núcleo (Part 0~5).",
+    summary: [
+      "El frontend recibe el token JWT y muestra pantallas distintas según el estado de sesión.",
+      "Con Testing Library se escriben pruebas desde el punto de vista del usuario (clic en botones, texto visible).",
+      "¡Puedes obtener el certificado al completar de 72 ejercicios (grado 1) a 116 (grado 5) del Part 0~5!"
+    ],
+    quizzes: [
+      { q: "En el curso básico (Part 0~5), ¿cuál es el número mínimo de ejercicios para el certificado de 5 créditos (grado 1)?", opts: ["72", "10", "300"], a: 0, exp: "Según el criterio oficial: 72 = grado 1, 83 = 2, 94 = 3, 105 = 4, 116 = grado 5." },
+      { q: "¿Cuál es el mejor criterio para probar una pantalla de React?", opts: ["Lo que el usuario ve y pulsa", "Revisar solo los nombres de variables internas", "Revisar solo el código del color de fondo"], a: 0, exp: "Verificar textos, roles (role) y resultados de clic como un usuario real hace las pruebas resistentes al mantenimiento." }
+    ],
+    missions: [
+      "Revisar en MY SUBMISSIONS cuántos ejercicios del Part 0~5 llevas enviados",
+      "Implementar en React la interfaz de cambiar entre login y logout"
+    ]
+  },
+  {
+    id: 6, track: "ext", code: "P6", title: "Estado avanzado (Zustand)",
+    sub: "Cambio de 2026-04: Redux → Zustand",
+    url: "https://courses.mooc.fi/",
+    eif: "Es un store global ligero para cuando varias pantallas necesitan ver los mismos datos, como un tablero de estado de equipos (memoria compartida).",
+    summary: [
+      "Reduce la molestia de pasar props por muchos niveles (Prop Drilling).",
+      "Con el cambio de abril de 2026 se aprende Zustand, más sencillo, en lugar del complejo Redux.",
+      "Desde el Part 6 se avanza en la página dedicada de courses.mooc.fi."
+    ],
+    quizzes: [
+      { q: "Después del cambio de abril de 2026, ¿qué herramienta de manejo de estado se usa principalmente en el Part 6 de Full Stack Open?", opts: ["Zustand", "jQuery", "FTP"], a: 0, exp: "En el programa más reciente se reemplazó Redux por Zustand, mucho más ligero e intuitivo." },
+      { q: "¿En qué situación es más útil el manejo de estado global?", opts: ["Cuando varios componentes comparten el mismo estado de sesión o filtro", "Cuando solo se muestra una línea de texto", "Cuando se renombra un archivo de imagen"], a: 0, exp: "Cuando componentes muy anidados comparten estado, el código queda mucho más limpio." }
+    ],
+    missions: [
+      "Abrir el temario renovado del Part 6 en courses.mooc.fi",
+      "Escribir una nota de 3 líneas sobre el concepto de store de Zustand"
+    ]
+  },
+  {
+    id: 7, track: "ext", code: "P7", title: "Hooks personalizados y esbuild",
+    sub: "Reutilización de código, Error Boundary y repositorio único",
+    url: "https://courses.mooc.fi/",
+    eif: "Igual que agrupas una rutina de comunicación de equipos en una DLL o biblioteca común, reutilizas la lógica de React en hooks personalizados (useXxx).",
+    summary: [
+      "Con hooks personalizados como useField se separa limpiamente la lógica de estado repetida.",
+      "Con Error Boundary se evita que el error de un componente detenga toda la aplicación.",
+      "Al terminar el Part 0~7 se emite aparte un 'certificado del curso básico'."
+    ],
+    quizzes: [
+      { q: "¿Con qué prefijo debe empezar obligatoriamente el nombre de un hook personalizado de React?", opts: ["use", "get", "init"], a: 0, exp: "Según las reglas de React, un hook personalizado que llama a otros hooks debe empezar con use (ej.: useFetch)." },
+      { q: "¿Cuál es la función principal de Error Boundary?", opts: ["Evitar que toda la app se caiga si falla algún componente", "Copia de seguridad automática de la base de datos", "Ampliar la resolución de las imágenes"], a: 0, exp: "Muestra una interfaz alternativa solo en la zona con error y evita que todo el servicio se caiga." }
+    ],
+    missions: [
+      "Extraer en un hook useField el estado repetido de un formulario",
+      "Entender la estructura de un repositorio único con FE y BE"
+    ]
+  },
+  {
+    id: 8, track: "ext", code: "P8", title: "GraphQL",
+    sub: "Apollo Server v5 · Client v4",
+    url: "https://courses.mooc.fi/",
+    eif: "Si REST es una tabla de paquetes fija, GraphQL es un protocolo a medida que 'pide exactamente los campos necesarios'.",
+    summary: [
+      "Desde un solo endpoint, el cliente pide exactamente los campos que necesita.",
+      "Reduce el overfetching (recibir datos innecesarios) y el underfetching.",
+      "A enero de 2026 se usa Apollo Server v5 / Client v4."
+    ],
+    quizzes: [
+      { q: "¿Cuál es la mayor ventaja de GraphQL?", opts: ["Pedir solo los campos deseados en una sola solicitud", "Funciona sin internet", "Usa siempre solo archivos, sin SQL"], a: 0, exp: "Con Query se especifican solo los campos necesarios y se reduce el desperdicio de red." },
+      { q: "En GraphQL, ¿qué operación se usa para 'modificar (crear/editar/eliminar)' datos?", opts: ["Mutation", "Query", "Comment"], a: 0, exp: "Consultar es Query, modificar es Mutation y la suscripción en tiempo real es Subscription." }
+    ],
+    missions: [
+      "Resumir en 2 líneas la diferencia entre REST y GraphQL",
+      "Leer 1 ejemplo sencillo de Query de GraphQL"
+    ]
+  },
+  {
+    id: 9, track: "ext", code: "P9", title: "TypeScript (¡tu ventaja en C# explota!)",
+    sub: "Tipos estáticos, validación con Zod y proyecto Patientor",
+    url: "https://courses.mooc.fi/",
+    eif: "¡Es el comodín definitivo donde tu experiencia con interfaces y genéricos de lenguajes de tipos estáticos como C# y Java brilla al máximo!",
+    summary: [
+      "Agrega tipos estáticos a JavaScript para atrapar errores antes de ejecutar.",
+      "Las entradas externas (respuestas de API y formularios) se validan también en tiempo de ejecución con Zod.",
+      "Es la parte que alguien que viene de C# absorbe más rápido."
+    ],
+    quizzes: [
+      { q: "¿Cuál es la razón principal por la que TypeScript es mejor que JavaScript puro en el trabajo real?", opts: ["Detecta errores de tipo en la etapa de compilación (al escribir)", "Duplica la frecuencia del CPU", "Diseña automáticamente sin CSS"], a: 0, exp: "Detecta erratas y argumentos incorrectos antes de ejecutar, lo que da estabilidad a proyectos grandes." },
+      { q: "¿Qué herramienta valida en tiempo de ejecución que un JSON externo coincida con el tipo real?", opts: ["Zod", "Photoshop", "Paint"], a: 0, exp: "Los tipos de TypeScript desaparecen en tiempo de ejecución, por eso un validador de esquemas como Zod es indispensable." }
+    ],
+    missions: [
+      "Portar 1 class/interface de C# a una interface de TypeScript",
+      "Revisar la estructura del ejemplo del proyecto Patientor"
+    ]
+  },
+  {
+    id: 10, track: "ext", code: "P10", title: "React Native (Expo)",
+    sub: "Crear apps móviles (actualización de Expo en 2026-04)",
+    url: "https://courses.mooc.fi/",
+    eif: "Cuando quieres llevar una pantalla de monitoreo de equipos a una app de iPhone/Android, reutilizas tus conocimientos de React tal cual.",
+    summary: [
+      "Con la misma sintaxis de React se desarrollan apps nativas para iOS y Android.",
+      "Con Expo se prueba rápido sin la compleja configuración de Xcode/Android Studio.",
+      "A diferencia del desarrollo web, se usan componentes View/Text en lugar de div/p."
+    ],
+    quizzes: [
+      { q: "En React Native, ¿qué componente básico de diseño se usa en lugar del <div> de la web?", opts: ["<View>", "<table>", "<header>"], a: 0, exp: "React Native usa <View> (contenedor) y <Text> (texto) como base." },
+      { q: "¿Qué framework facilita empezar y practicar React Native (según 2026-04)?", opts: ["Expo", "BIOS", "CMD"], a: 0, exp: "Con Expo Go basta escanear un código QR en el teléfono para probar tu app al instante." }
+    ],
+    missions: [
+      "Ruta opcional: anotar en 1 línea una idea de tablero móvil",
+      "Echar un vistazo a la primera página de la documentación oficial de Expo"
+    ]
+  },
+  {
+    id: 11, track: "ext", code: "P11", title: "Automatización CI/CD",
+    sub: "GitHub Actions, pruebas y despliegue automáticos",
+    url: "https://courses.mooc.fi/",
+    eif: "Es la etapa en la que el procedimiento que copiabas a mano en cada Set-Up en campo se automatiza así: un solo push y 'revisión → build → despliegue' automáticos.",
+    summary: [
+      "CI (integración continua): cada vez que subes código se ejecutan pruebas y lint automáticos.",
+      "CD (despliegue continuo): solo el código que pasa las pruebas se aplica automáticamente en el servidor.",
+      "Con GitHub Actions (.github/workflows) el pipeline se escribe en un archivo YAML."
+    ],
+    quizzes: [
+      { q: "¿Cuál es el objetivo principal de CI (integración continua)?", opts: ["Detectar errores temprano con pruebas automáticas al integrar código", "Ajustar el brillo del monitor", "Instalar el controlador de la impresora"], a: 0, exp: "La verificación automática de cada cambio pequeño previene fallas grandes." },
+      { q: "¿En qué formato de archivo se define un flujo de trabajo automatizado en un repositorio de GitHub?", opts: ["YAML (.yml)", "JPG", "MP3"], a: 0, exp: "En el archivo .github/workflows/*.yml se escriben las etapas de prueba, build y despliegue." }
+    ],
+    missions: [
+      "Escribir en 1 línea el objetivo de adoptar CI/CD en el README de tu repositorio",
+      "Leer 1 ejemplo de flujo de trabajo básico de GitHub Actions"
+    ]
+  },
+  {
+    id: 12, track: "ext", code: "P12", title: "Containers (Docker)",
+    sub: "Empaquetar un entorno que funciona igual en cualquier lugar",
+    url: "https://courses.mooc.fi/",
+    eif: "Con Docker Desktop se reduce la diferencia entre los entornos de desarrollo y despliegue y se acaba de raíz con el '¿en mi PC sí funciona?'.",
+    summary: [
+      "La app, el runtime y la configuración se empaquetan en una sola imagen de contenedor para desplegar.",
+      "Con Dockerfile se define la imagen y con docker-compose se levantan la base de datos y el servidor de una vez.",
+      "Igualar los entornos local, de pruebas y de producción reduce mucho los problemas en campo."
+    ],
+    quizzes: [
+      { q: "¿Cuál es la razón principal para usar contenedores Docker?", opts: ["Garantizar el mismo entorno de ejecución en cualquier lado", "Aumentar los núcleos físicos del CPU", "Multiplicar por 10 la batería"], a: 0, exp: "Elimina de raíz los errores de despliegue causados por diferencias de sistema operativo o versiones de librerías." },
+      { q: "¿Qué herramienta define y ejecuta varios contenedores (por ejemplo, servidor web + base de datos) a la vez?", opts: ["Docker Compose", "PowerPoint", "Excel"], a: 0, exp: "Con un solo docker-compose.yml se levanta todo el stack multicontenedor con un comando." }
+    ],
+    missions: [
+      "Comprobar docker --version en Docker Desktop de tu PC",
+      "Memorizar la estructura básica de 4 líneas de un Dockerfile (FROM/WORKDIR/COPY/CMD)"
+    ]
+  },
+  {
+    id: 13, track: "ext", code: "P13", title: "Base de datos relacional (PostgreSQL)",
+    sub: "SQL, ORM Sequelize y migraciones",
+    url: "https://courses.mooc.fi/",
+    eif: "¡La parte donde tu experiencia previa con Oracle/MySQL (SQL) se aplica tal cual! Ideal para datos con relaciones claras, como el historial de equipos.",
+    summary: [
+      "PostgreSQL es la base de datos relacional de código abierto más usada en la industria y en IA (pgvector).",
+      "Con un ORM (como Sequelize) se conectan limpiamente las tablas con el código JS/TS.",
+      "Con migraciones se gestiona con seguridad el historial de cambios de la estructura de las tablas."
+    ],
+    quizzes: [
+      { q: "¿Qué técnica versiona el historial de cambios de la estructura de una tabla (como agregar una columna)?", opts: ["Migración (Migration)", "Desfragmentación de disco", "Captura de pantalla"], a: 0, exp: "Con archivos de migración se sincroniza con seguridad el esquema de la base de datos entre el equipo y el servidor de producción." },
+      { q: "¿Qué tipo de datos encaja mejor con PostgreSQL?", opts: ["Datos estructurados donde importan tablas, relaciones e integridad", "Video en streaming aleatorio sin procesar", "Solo fotos BMP sin comprimir"], a: 0, exp: "Es el más fuerte para datos de negocio con relaciones claras: historial de equipos, pedidos y pagos, permisos de usuarios." }
+    ],
+    missions: [
+      "Dibujar la relación 1:N entre equipos (machines) y alarmas (alarms)",
+      "Resumir en 2 líneas la diferencia entre MongoDB y PostgreSQL"
+    ]
+  },
+  {
+    id: 14, track: "ext", code: "P14", title: "Next.js Full Stack (¡nuevo!)",
+    sub: "Creado el 2026-04-25 · 26 ejercicios",
+    url: "https://courses.mooc.fi/",
+    eif: "¡Es la etapa del jefe final donde el frontend (React), el backend (API) y el despliegue se integran en un solo framework!",
+    summary: [
+      "La parte de Full Stack más reciente, creada el 25 de abril de 2026 (26 ejercicios).",
+      "Con componentes de servidor y SSR se mejora a la vez la velocidad de carga inicial y el SEO.",
+      "Encaja perfecto como etapa final del portafolio Hybrid Full Stack."
+    ],
+    quizzes: [
+      { q: "¿Cuál es el tema del Part 14 de Full Stack Open, creado en abril de 2026?", opts: ["Next.js", "COBOL", "Flash"], a: 0, exp: "El framework integral más reciente de React Full Stack, Next.js, se agregó como Part 14." },
+      { q: "¿Cuál es la gran ventaja de que el servidor genere el HTML de antemano (SSR)?", opts: ["Mejor velocidad percibida de carga inicial y mejor exposición en buscadores (SEO)", "No hace falta instalar un navegador", "Se conecta sin wifi"], a: 0, exp: "Los buscadores pueden leer el contenido de inmediato y la primera pantalla aparece más rápido." }
+    ],
+    missions: [
+      "Definir un nombre para el portafolio final del tablero de equipos",
+      "Después de completar todo, seguir con Pickle el roadmap de integración de IA (Phase 3)"
+    ]
+  }
+];
+
+const STAGES_ZH = [
+  {
+    id: 0, track: "core", code: "P0", title: "Web 应用的基本原理",
+    sub: "HTTP 请求与响应、SPA 与传统方式",
+    url: "https://fullstackopen.com/en/part0",
+    eif: "就像设备与上位服务器（MES）互相收发消息一样，浏览器与 Web 服务器通过 HTTP 互相收发请求（Request）和响应（Response）。",
+    summary: [
+      "传统 Web 每次跳转页面，服务器都会重新返回完整的 HTML。",
+      "SPA（Single Page App）只在首次加载一次，之后只交换数据（JSON）。",
+      "核心习惯是先用时序图把浏览器与服务器的流程画出来。"
+    ],
+    quizzes: [
+      { q: "SPA（单页应用）显示新数据时，主要与服务器交换什么格式的内容？", opts: ["只交换 JSON 数据", "每次都重新发送完整 HTML + 图片", "发送 EXE 可执行文件"], a: 0, exp: "SPA 由 JavaScript 在浏览器中更新画面，服务器主要只返回 JSON。" },
+      { q: "要按时间顺序可视化 HTTP 请求的流程，最适合的图表是？", opts: ["饼图", "时序图", "甘特图"], a: 1, exp: "按时序画出 浏览器 → 服务器 → 响应 的流程，时序图正合适。" }
+    ],
+    missions: [
+      "在 GitHub 上创建 fullstack-open 仓库",
+      "用浏览器开发者工具（F12 → Network）查看 1 条请求"
+    ]
+  },
+  {
+    id: 1, track: "core", code: "P1", title: "React 入门",
+    sub: "组件、props、useState 状态管理",
+    url: "https://fullstackopen.com/en/part1",
+    eif: "C# WinForms 的自定义控件（UserControl）就是 React 组件，属性（Property）就是 props，用于刷新画面的字段就是 useState。",
+    summary: [
+      "UI 由一个个小组件函数组合而成（JSX）。",
+      "props 是父组件传给子组件的只读输入值。",
+      "useState 的状态一旦改变，React 就会自动重新绘制画面。"
+    ],
+    quizzes: [
+      { q: "在 React 中，父组件向子组件传值用的是什么？", opts: ["props", "while 循环", "CSS z-index"], a: 0, exp: "props 是从父到子传递的只读参数。" },
+      { q: "要让画面上的数字在每次点击按钮时变化，应该用哪个 Hook？", opts: ["useState", "console.log", "JSON.parse"], a: 0, exp: "普通变量改了画面也不会变，所以必须用 useState 管理状态。" }
+    ],
+    missions: [
+      "运行一个带 counter 按钮（+1 / 重置）的 React 组件",
+      "完成 Part 1 必做练习后，在提交系统登记"
+    ]
+  },
+  {
+    id: 2, track: "core", code: "P2", title: "与服务器通信",
+    sub: "map 渲染、表单、fetch/axios CRUD",
+    url: "https://fullstackopen.com/en/part2",
+    eif: "就像把设备列表绑定到 ListView 一样，用 .map() 展开数组，并用 useEffect + fetch/axios 处理对上位 API 的调用。",
+    summary: [
+      "把数组数据画成列表时，需要 .map() 和唯一的 key。",
+      "从外部服务器加载数据在 useEffect 中完成。",
+      "用 POST/PUT/DELETE 请求新增、修改、删除服务器数据。"
+    ],
+    quizzes: [
+      { q: "在 React 中把数组渲染成列表（<li>）时，必须一起传入的属性是？", opts: ["key", "href", "src"], a: 0, exp: "要让 React 高效判断哪个项目发生了变化，唯一的 key 必不可少。" },
+      { q: "只从服务器获取一次初始数据时，主要用哪个 Hook？", opts: ["useEffect(..., [])", "useState(0)", "Math.random()"], a: 0, exp: "依赖数组为空数组（[]）的 useEffect，会在组件首次显示时只执行一次。" }
+    ],
+    missions: [
+      "用 .map() 把设备列表数组以卡片形式输出",
+      "用一个简单输入表单连接项目的增删（CRUD）"
+    ]
+  },
+  {
+    id: 3, track: "core", code: "P3", title: "Node.js & Express 服务器",
+    sub: "REST API、MongoDB 存储、部署与 ESLint",
+    url: "https://fullstackopen.com/en/part3",
+    eif: "这一步要像 EIF 那样，直接用 JavaScript（Node.js + Express）写出通过 TCP/REST 接收设备状态上报的服务端！",
+    summary: [
+      "Express 可以简洁地定义 GET/POST/PUT/DELETE 地址（端点）。",
+      "用 MongoDB + Mongoose 把数据以 JSON 文档的形式持久化保存。",
+      "用 ESLint 检查代码质量，并部署到 Render 等平台获得真实 URL。"
+    ],
+    quizzes: [
+      { q: "在 REST API 中，向服务器“创建（新增）”数据时使用的 HTTP 方法是？", opts: ["GET", "POST", "DELETE"], a: 1, exp: "标准是：查询用 GET，创建用 POST，修改用 PUT/PATCH，删除用 DELETE。" },
+      { q: "把服务端代码发布到网上时，敏感的数据库地址藏在哪里？", opts: ["环境变量（.env）", "公开在 GitHub README", "前端按钮的文本里"], a: 0, exp: "密码和数据库 URI 绝不写进代码，而是分离到 .env（环境变量）中。" }
+    ],
+    missions: [
+      "为设备状态记录做 2 个 GET/POST REST API",
+      "把 .env 文件加入 .gitignore，做一次安全检查"
+    ]
+  },
+  {
+    id: 4, track: "core", code: "P4", title: "后端测试与认证",
+    sub: "结构拆分、集成测试、JWT 登录",
+    url: "https://fullstackopen.com/en/part4",
+    eif: "就像现场的 FAT/SAT 调试测试一样，编写自动化的 API 测试，并用操作员权限令牌（JWT）守护认证。",
+    summary: [
+      "用 routes、models、utils 把后端目录结构分得干干净净。",
+      "自动化 API 测试能在部署前 1 秒抓出坏掉的功能。",
+      "密码用 bcrypt 做哈希保存，登录凭证用 JWT 令牌签发。"
+    ],
+    quizzes: [
+      { q: "把密码存进数据库时，最安全的方法是？", opts: ["明文原样保存", "用 bcrypt 等哈希函数转换后保存", "写在文件注释里保管"], a: 1, exp: "做了哈希保存，即使数据库泄露也拿不到原始密码。" },
+      { q: "登录成功后，客户端每次请求都会带上的数字身份证是？", opts: ["JWT 令牌", "favicon.ico", "README.md"], a: 0, exp: "把 JWT（JSON Web Token）放进 Authorization 请求头，服务器据此确认用户身份。" }
+    ],
+    missions: [
+      "自动运行至少 1 个后端测试并确认 PASS",
+      "用图示整理 JWT 登录与认证中间件的流程"
+    ]
+  },
+  {
+    id: 5, track: "core", code: "P5", title: "React 测试与路由",
+    sub: "前端登录、Testing Library、核心5学分！",
+    url: "https://fullstackopen.com/en/part5",
+    eif: "这是收尾画面测试和页面跳转（Router）的关口！闯过这里，就达到核心5学分证书条件（Part 0~5）。",
+    summary: [
+      "前端接收 JWT 令牌，按登录状态区分画面。",
+      "用 Testing Library 站在用户角度写测试（点击按钮、文本显示）。",
+      "完成 Part 0~5 的 72 个（1 级）到 116 个（5 级）练习即可获得证书！"
+    ],
+    quizzes: [
+      { q: "在核心课程（Part 0~5）中，5 学分证书最少需要通过的练习数（1 级）是？", opts: ["72 个", "10 个", "300 个"], a: 0, exp: "官方标准：72 个 = 1 级，83 = 2 级，94 = 3 级，105 = 4 级，116 = 5 级。" },
+      { q: "React 画面测试最好的标准是？", opts: ["按用户看到和点击的动作", "只检查内部变量名", "只检查背景色代码"], a: 0, exp: "像真实用户一样验证文本、角色（role）和点击结果，才能扛住后续改版。" }
+    ],
+    missions: [
+      "在 MY SUBMISSIONS 里查看 Part 0~5 的提交数量",
+      "在 React 里实现登录/登出切换 UI"
+    ]
+  },
+  {
+    id: 6, track: "ext", code: "P6", title: "高级状态管理（Zustand）",
+    sub: "2026-04 改版：Redux → Zustand",
+    url: "https://courses.mooc.fi/",
+    eif: "当多个画面需要看同一份数据时，就像全局设备状态板（共享内存）一样，轻量使用的全局 store。",
+    summary: [
+      "减少把 props 一层层往下传的麻烦（Prop Drilling）。",
+      "2026 年 4 月改版后，不再学复杂的 Redux，而是学简洁的 Zustand。",
+      "从 Part 6 开始，在 courses.mooc.fi 专用页面进行。"
+    ],
+    quizzes: [
+      { q: "2026 年 4 月改版后，Full Stack Open Part 6 主要讲的状态管理工具是？", opts: ["Zustand", "jQuery", "FTP"], a: 0, exp: "最新课程已把 Redux 换成更轻量、更直观的 Zustand。" },
+      { q: "全局状态管理最有用的场景是？", opts: ["多个组件共享同一份登录、筛选状态时", "只显示一行文字时", "给图片文件改名时"], a: 0, exp: "深层嵌套的组件之间共享状态时，代码会清爽很多。" }
+    ],
+    missions: [
+      "在 courses.mooc.fi 打开 Part 6 改版目录",
+      "写一份 3 行的 Zustand store 概念笔记"
+    ]
+  },
+  {
+    id: 7, track: "ext", code: "P7", title: "自定义 Hook 与 esbuild",
+    sub: "代码复用、Error Boundary、单一仓库",
+    url: "https://courses.mooc.fi/",
+    eif: "就像把常用的设备通信例程封装成公共 DLL/库一样，把 React 逻辑用自定义 Hook（useXxx）复用起来。",
+    summary: [
+      "用 useField 这样的自定义 Hook 把重复的状态逻辑干净地拆出来。",
+      "用 Error Boundary 防止一个组件的错误让整个应用停摆。",
+      "完成 Part 0~7 后，会另外签发一张“基础课程证书”。"
+    ],
+    quizzes: [
+      { q: "React 自定义 Hook 的函数名必须以什么前缀开头？", opts: ["use", "get", "init"], a: 0, exp: "按 React 规则，调用 Hook 的自定义 Hook 必须以 use 开头（例如 useFetch）。" },
+      { q: "Error Boundary 的核心作用是？", opts: ["部分组件出错时防止整个应用崩溃", "自动备份数据库", "放大图片分辨率"], a: 0, exp: "只把出错的区域换成替代 UI，防止整个服务挂掉。" }
+    ],
+    missions: [
+      "把重复的输入表单状态抽成 useField Hook",
+      "理解 FE·BE 单一仓库的目录结构"
+    ]
+  },
+  {
+    id: 8, track: "ext", code: "P8", title: "GraphQL",
+    sub: "Apollo Server v5 · Client v4",
+    url: "https://courses.mooc.fi/",
+    eif: "如果说 REST 是固定好的报文表，那么 GraphQL 就是“只挑需要的字段来请求”的定制协议。",
+    summary: [
+      "在单一端点上，客户端只请求自己需要的字段。",
+      "减少过度获取（拿到没用的数据）和获取不足。",
+      "以 2026-01 为准，使用 Apollo Server v5 / Client v4。"
+    ],
+    quizzes: [
+      { q: "GraphQL 最大的优点是？", opts: ["只挑需要的数据字段，一次请求就能拿到", "不联网也能运行", "总是只用文件、不用 SQL"], a: 0, exp: "用 Query 只指定需要的项目，就能减少网络浪费。" },
+      { q: "在 GraphQL 中，对数据做“变更（新增/修改/删除）”时用的操作是？", opts: ["Mutation", "Query", "Comment"], a: 0, exp: "查询是 Query，变更是 Mutation，实时订阅是 Subscription。" }
+    ],
+    missions: [
+      "用 2 行对比整理 REST 与 GraphQL 的区别",
+      "读 1 个简单的 GraphQL Query 示例"
+    ]
+  },
+  {
+    id: 9, track: "ext", code: "P9", title: "TypeScript（C# 优势大爆发！）",
+    sub: "静态类型、Zod 校验、Patientor 项目",
+    url: "https://courses.mooc.fi/",
+    eif: "这是把 C#、Java 这类静态类型语言的接口和泛型经验直接变成优势的最强外挂章节！",
+    summary: [
+      "给 JavaScript 加上静态类型，在执行前就抓出 bug。",
+      "外部输入（API 响应、表单）用 Zod 做运行时校验。",
+      "C# 开发者最容易快速上手的章节。"
+    ],
+    quizzes: [
+      { q: "TypeScript 在实际工作中比纯 JavaScript 更有优势的核心原因是？", opts: ["在编译（编写）阶段就提前发现类型错误", "CPU 主频提升 2 倍", "不用 CSS 自动出设计"], a: 0, exp: "在执行前就抓出拼写错误和错误参数，提高大型项目的稳定性。" },
+      { q: "在运行时检查外部传入的 JSON 是否符合实际类型的工具是？", opts: ["Zod", "Photoshop", "Paint"], a: 0, exp: "TypeScript 的类型在运行时会被抹掉，所以像 Zod 这样的模式校验器必不可少。" }
+    ],
+    missions: [
+      "把一个 C# class/interface 改写成 TypeScript interface",
+      "浏览 Patientor 项目示例的结构"
+    ]
+  },
+  {
+    id: 10, track: "ext", code: "P10", title: "React Native (Expo)",
+    sub: "制作手机 App（2026-04 Expo 更新）",
+    url: "https://courses.mooc.fi/",
+    eif: "想把设备监控画面扩展成 iPhone/Android App 时，可以直接复用 React 知识。",
+    summary: [
+      "用同样的 React 语法开发 iOS、Android 原生 App。",
+      "用 Expo 不需要复杂的 Xcode/Android Studio 配置，就能快速测试。",
+      "和 Web 开发不同，用 View/Text 组件代替 div/p。"
+    ],
+    quizzes: [
+      { q: "React Native 中，代替网页 <div> 的基础布局组件是？", opts: ["<View>", "<table>", "<header>"], a: 0, exp: "React Native 基本使用 <View>（容器）和 <Text>（文字）。" },
+      { q: "让 React Native 入门和练习变简单的框架（2026-04 更新）是？", opts: ["Expo", "BIOS", "CMD"], a: 0, exp: "用 Expo Go 在手机上扫一下二维码，就能立刻测试自己的 App。" }
+    ],
+    missions: [
+      "选做路线：用 1 行记下移动仪表盘的点子",
+      "看看 Expo 官方文档首页"
+    ]
+  },
+  {
+    id: 11, track: "ext", code: "P11", title: "CI/CD 自动化",
+    sub: "GitHub Actions、自动测试与部署",
+    url: "https://courses.mooc.fi/",
+    eif: "这一步把每次现场 Set-Up 都要手动复制的流程，变成 push 一次就自动“检查 → 构建 → 部署”。",
+    summary: [
+      "CI（持续集成）：每次提交代码都自动运行测试和 lint。",
+      "CD（持续部署）：只有通过测试的代码才自动上线到服务器。",
+      "用 GitHub Actions（.github/workflows）把流水线写在 YAML 文件里。"
+    ],
+    quizzes: [
+      { q: "CI（持续集成）的核心目的是？", opts: ["合并代码时用自动测试及早发现错误", "调节显示器亮度", "安装打印机驱动"], a: 0, exp: "每次小改动都自动验证，从而预防大故障。" },
+      { q: "在 GitHub 仓库里定义自动化工作流的文件格式是？", opts: ["YAML(.yml)", "JPG", "MP3"], a: 0, exp: "在 .github/workflows/*.yml 文件里编写测试、构建、部署步骤。" }
+    ],
+    missions: [
+      "在自己的仓库 README 里写 1 行引入 CI/CD 的目标",
+      "读 1 个 GitHub Actions 基础工作流示例"
+    ]
+  },
+  {
+    id: 12, track: "ext", code: "P12", title: "Containers (Docker)",
+    sub: "把环境打包成在哪里都一样的运行方式",
+    url: "https://courses.mooc.fi/",
+    eif: "用 Docker Desktop 缩小开发与部署环境的差异，彻底终结“在我电脑上能跑”的问题。",
+    summary: [
+      "把应用、运行时、配置打包成一个容器镜像来部署。",
+      "用 Dockerfile 定义镜像，用 docker-compose 一次拉起 DB + 服务器。",
+      "让本地、测试、生产环境保持一致，大幅减少现场故障。"
+    ],
+    quizzes: [
+      { q: "使用 Docker 容器最大的理由是？", opts: ["在任何环境都能保证完全相同的运行环境", "增加 CPU 物理核心", "电池续航提升 10 倍"], a: 0, exp: "从根源上杜绝 OS、库版本差异造成的部署错误。" },
+      { q: "一次性定义、运行多个容器（例如 Web 服务器 + DB）的工具是？", opts: ["Docker Compose", "PowerPoint", "Excel"], a: 0, exp: "一个 docker-compose.yml，一条命令就能拉起多容器栈。" }
+    ],
+    missions: [
+      "在 PC 的 Docker Desktop 里确认 docker --version",
+      "背下 Dockerfile 4 行基础结构（FROM/WORKDIR/COPY/CMD）"
+    ]
+  },
+  {
+    id: 13, track: "ext", code: "P13", title: "关系型数据库（PostgreSQL）",
+    sub: "SQL、Sequelize ORM、迁移",
+    url: "https://courses.mooc.fi/",
+    eif: "以前见过的 Oracle/MySQL（SQL）经验在这里完全通用！特别适合设备历史这类关系明确的数据。",
+    summary: [
+      "PostgreSQL 是实际业务和 AI（pgvector）中用得最多的开源关系型数据库。",
+      "用 ORM（如 Sequelize）把 JS/TS 代码和表干净地连起来。",
+      "用迁移安全地管理表结构的变更历史。"
+    ],
+    quizzes: [
+      { q: "对表结构（如新增列）的变更历史做版本管理的技法是？", opts: ["迁移（Migration）", "磁盘碎片整理", "截图"], a: 0, exp: "用迁移文件把团队和线上服务器的数据库结构安全同步。" },
+      { q: "最适合 PostgreSQL 的数据形态是？", opts: ["表、关系、完整性很重要的结构化数据", "随机的视频流原片", "只有未压缩的 BMP 照片"], a: 0, exp: "对于设备历史、订单支付、用户权限这类关系明确的业务数据，它是最强的。" }
+    ],
+    missions: [
+      "画出设备（machines）↔ 报警（alarms）的 1:N 表关系",
+      "用 2 行整理 MongoDB 与 PostgreSQL 的区别"
+    ]
+  },
+  {
+    id: 14, track: "ext", code: "P14", title: "Next.js 全栈（新增！）",
+    sub: "2026-04-25 新增 · 26 个练习",
+    url: "https://courses.mooc.fi/",
+    eif: "把前端（React）+ 后端（API）+ 部署整合进一个框架的最终 Boss 关卡！",
+    summary: [
+      "2026 年 4 月 25 日新增的最新全栈章节（26 个练习）。",
+      "用服务端组件和 SSR 同时兼顾首屏加载速度和 SEO。",
+      "非常适合作为 Hybrid Full Stack 作品集的最后完成阶段。"
+    ],
+    quizzes: [
+      { q: "2026 年 4 月新增的 Full Stack Open Part 14 主题是？", opts: ["Next.js", "COBOL", "Flash"], a: 0, exp: "最新的一体化 React 全栈框架 Next.js 被加为 Part 14。" },
+      { q: "由服务器预先生成 HTML 发来（SSR）方式的最大优点是？", opts: ["首屏加载体感速度更快、有利于搜索引擎收录（SEO）", "不需要安装浏览器", "没有 Wi-Fi 也能连接"], a: 0, exp: "搜索引擎能直接读取内容，首屏显示也更快。" }
+    ],
+    missions: [
+      "为设备仪表盘的最终作品集取一个名字",
+      "全部通关后，和 Pickle 继续推进 AI 整合（Phase 3）路线图"
+    ]
+  }
+];
+
+const STAGES_JA = [
+  {
+    id: 0, track: "core", code: "P0", title: "Web アプリの基本原理",
+    sub: "HTTP リクエスト・レスポンス、SPA vs 従来方式",
+    url: "https://fullstackopen.com/en/part0",
+    eif: "機器と上位サーバー（MES）がメッセージをやり取りするように、ブラウザと Web サーバーは HTTP でリクエスト（Request）とレスポンス（Response）をやり取りします。",
+    summary: [
+      "従来の Web では、ページ移動のたびにサーバーが HTML 全体を返し直します。",
+      "SPA（Single Page App）は最初に一度読み込んだ後、データ（JSON）だけをやり取りします。",
+      "まずシーケンス図でブラウザとサーバーの流れを描く習慣がカギです。"
+    ],
+    quizzes: [
+      { q: "SPA（シングルページアプリ）で新しいデータを表示するとき、サーバーと主にやり取りする形式は？", opts: ["JSON データだけをやり取りする", "毎回 HTML 全体＋画像を再送信", "EXE 実行ファイルを送信"], a: 0, exp: "SPA は JavaScript がブラウザで画面を更新し、サーバーからは主に JSON だけを取得します。" },
+      { q: "HTTP リクエストの流れを時間順に可視化するのに最も適した図は？", opts: ["円グラフ", "シーケンス図", "ガントチャート"], a: 1, exp: "ブラウザ → サーバー → レスポンスの流れを時間順に描くのに、シーケンス図がぴったりです。" }
+    ],
+    missions: [
+      "GitHub に fullstack-open リポジトリを作る",
+      "ブラウザの開発者ツール（F12 → Network）でリクエストを 1 件確認してみる"
+    ]
+  },
+  {
+    id: 1, track: "core", code: "P1", title: "React 入門",
+    sub: "コンポーネント、props、useState の状態管理",
+    url: "https://fullstackopen.com/en/part1",
+    eif: "C# WinForms のユーザーコントロール（UserControl）が React コンポーネント、プロパティが props、画面更新用のフィールドが useState です。",
+    summary: [
+      "UI は小さなコンポーネント関数の組み合わせ（JSX）で作ります。",
+      "props は親から子へ渡す読み取り専用の入力値です。",
+      "useState の状態が変わると、React が自動で画面を描き直します。"
+    ],
+    quizzes: [
+      { q: "React で親コンポーネントが子に値を渡すときに使うのは？", opts: ["props", "while 文", "CSS z-index"], a: 0, exp: "props は親→子の方向に渡される読み取り専用のパラメータです。" },
+      { q: "ボタンを押すたびに画面の数字が変わるようにするには、どのフックを使いますか？", opts: ["useState", "console.log", "JSON.parse"], a: 0, exp: "普通の変数を変えても画面は変わらないので、必ず useState で状態を管理する必要があります。" }
+    ],
+    missions: [
+      "counter ボタン（+1 / リセット）付きの React コンポーネントを実行する",
+      "Part 1 の必須課題を完了し、提出システムに登録する"
+    ]
+  },
+  {
+    id: 2, track: "core", code: "P2", title: "サーバーと通信する",
+    sub: "map レンダリング、フォーム、fetch/axios での CRUD",
+    url: "https://fullstackopen.com/en/part2",
+    eif: "機器リストを ListView にバインドするように、配列は .map() で展開し、上位 API の呼び出しは useEffect + fetch/axios で処理します。",
+    summary: [
+      "配列データを画面のリストとして描くには .map() と一意の key が必要です。",
+      "外部サーバーからのデータ読み込みは useEffect の中で行います。",
+      "POST/PUT/DELETE リクエストでサーバーのデータを作成・更新・削除します。"
+    ],
+    quizzes: [
+      { q: "React で配列をリスト（<li>）としてレンダリングするとき、必ず一緒に渡す属性は？", opts: ["key", "href", "src"], a: 0, exp: "React がどの項目が変わったかを効率よく見つけるには、一意の key が必須です。" },
+      { q: "サーバーから初期データを一度だけ取得するとき、主に使うフックは？", opts: ["useEffect(..., [])", "useState(0)", "Math.random()"], a: 0, exp: "依存配列を空配列（[]）にした useEffect は、コンポーネントの初回表示時に 1 回だけ実行されます。" }
+    ],
+    missions: [
+      "機器リストの配列を .map() でカード形式に出力してみる",
+      "簡単な入力フォームで項目の追加・削除（CRUD）をつなぐ"
+    ]
+  },
+  {
+    id: 3, track: "core", code: "P3", title: "Node.js & Express サーバー",
+    sub: "REST API、MongoDB 保存、デプロイ・ESLint",
+    url: "https://fullstackopen.com/en/part3",
+    eif: "EIF で TCP/REST により機器状態の報告を受ける受信サーバーを、JavaScript（Node.js + Express）で自分で作るステップです！",
+    summary: [
+      "Express は GET/POST/PUT/DELETE のルート（エンドポイント）を簡潔に作れます。",
+      "MongoDB + Mongoose でデータを JSON ドキュメントとして永続保存します。",
+      "ESLint でコード品質をチェックし、Render などに実際の URL でデプロイします。"
+    ],
+    quizzes: [
+      { q: "REST API で新しいデータをサーバーに「作成（追加）」するときに使う HTTP メソッドは？", opts: ["GET", "POST", "DELETE"], a: 1, exp: "参照は GET、作成は POST、更新は PUT/PATCH、削除は DELETE が標準です。" },
+      { q: "サーバーコードをインターネットからアクセス可能に公開するとき、機密の DB アドレスはどこに隠しますか？", opts: ["環境変数（.env）", "GitHub README で公開", "フロントエンドのボタンテキスト"], a: 0, exp: "パスワードや DB URI はコードに書かず、.env（環境変数）に分離します。" }
+    ],
+    missions: [
+      "機器状態レコードの GET/POST REST API を 2 つ作ってみる",
+      ".env ファイルを .gitignore に入れてセキュリティ点検する"
+    ]
+  },
+  {
+    id: 4, track: "core", code: "P4", title: "バックエンドのテスト＆認証",
+    sub: "構造分離、統合テスト、JWT ログイン",
+    url: "https://fullstackopen.com/en/part4",
+    eif: "現場の FAT/SAT 試運転テストのように自動化された API テストを書き、作業者権限トークン（JWT）で認証を守ります。",
+    summary: [
+      "routes・models・utils でバックエンドのフォルダ構成をすっきり分けます。",
+      "API の自動テストで、デプロイ前に壊れた機能を 1 秒で見つけます。",
+      "パスワードは bcrypt でハッシュ保存し、ログインの証明として JWT トークンを発行します。"
+    ],
+    quizzes: [
+      { q: "パスワードを DB に保存するとき、最も安全な方法は？", opts: ["平文のまま保存", "bcrypt などのハッシュ関数で変換して保存", "コメントとしてファイルに保管"], a: 1, exp: "ハッシュ保存なら、DB が漏洩しても元のパスワードをすぐには分かりません。" },
+      { q: "ログイン成功後、クライアントがリクエストごとに送るデジタル身分証は？", opts: ["JWT トークン", "favicon.ico", "README.md"], a: 0, exp: "JWT（JSON Web Token）を Authorization ヘッダーに入れ、サーバーがユーザーの身元を確認します。" }
+    ],
+    missions: [
+      "バックエンドテストを 1 つ以上自動実行して PASS を確認する",
+      "JWT ログイン・認証ミドルウェアの流れを図で整理する"
+    ]
+  },
+  {
+    id: 5, track: "core", code: "P5", title: "React テスト＆ルーター",
+    sub: "フロントのログイン、Testing Library、必須5単位！",
+    url: "https://fullstackopen.com/en/part5",
+    eif: "画面テストとページ遷移（Router）を仕上げる関門！ここまでクリアすれば、必須5単位の修了証条件（Part 0~5）を達成します。",
+    summary: [
+      "フロントエンドで JWT トークンを受け取り、ログイン状態ごとに画面を分けます。",
+      "Testing Library でユーザー視点（ボタンクリック、テキスト表示）のテストを書きます。",
+      "Part 0~5 の課題 72 個（グレード1）〜116 個（グレード5）を完了すると修了証を取得できます！"
+    ],
+    quizzes: [
+      { q: "必須コース（Part 0~5）で、5 単位の修了証に必要な最低通過課題数（グレード1）は？", opts: ["72 個", "10 個", "300 個"], a: 0, exp: "公式基準は 72 個 = グレード1、83 = 2、94 = 3、105 = 4、116 = グレード5 です。" },
+      { q: "React の画面テストで最も良い基準は？", opts: ["ユーザーが見て押す動作を基準にする", "内部変数名だけを検査する", "背景色のコードだけを検査する"], a: 0, exp: "実際のユーザーのようにテキスト・ロール（role）・クリック結果を検証すると、保守に強いテストになります。" }
+    ],
+    missions: [
+      "MY SUBMISSIONS で Part 0~5 の提出数を確認する",
+      "ログイン／ログアウト切り替え UI を React で実装してみる"
+    ]
+  },
+  {
+    id: 6, track: "ext", code: "P6", title: "高度な状態管理（Zustand）",
+    sub: "2026-04 改編：Redux → Zustand",
+    url: "https://courses.mooc.fi/",
+    eif: "複数の画面が同じデータを見る必要があるときに軽く使うグローバルストア。まるで設備全体の状態ボード（共有メモリ）のようなものです。",
+    summary: [
+      "props を何段も下に渡す不便さ（Prop Drilling）を減らします。",
+      "2026 年 4 月の改編で、複雑な Redux の代わりに簡潔な Zustand を学びます。",
+      "Part 6 からは courses.mooc.fi の専用ページで進めます。"
+    ],
+    quizzes: [
+      { q: "2026 年 4 月の改編後、Full Stack Open Part 6 で主に扱う状態管理ツールは？", opts: ["Zustand", "jQuery", "FTP"], a: 0, exp: "最新カリキュラムでは Redux の代わりに、ずっと軽くて直感的な Zustand に改編されました。" },
+      { q: "グローバル状態管理が最も役立つのはどんな場面？", opts: ["複数のコンポーネントが同じログイン・フィルター状態を共有するとき", "単純なテキスト 1 行だけを表示するとき", "画像ファイルの名前を変えるとき"], a: 0, exp: "深くネストしたコンポーネント同士で状態を共有すると、コードが大きくすっきりします。" }
+    ],
+    missions: [
+      "courses.mooc.fi で Part 6 改編の目次を開いてみる",
+      "Zustand ストアの概念を 3 行のノートにまとめる"
+    ]
+  },
+  {
+    id: 7, track: "ext", code: "P7", title: "カスタムフック＆esbuild",
+    sub: "コード再利用、Error Boundary、単一リポジトリ",
+    url: "https://courses.mooc.fi/",
+    eif: "よく使う機器通信ルーチンを共通 DLL／ライブラリにまとめるように、React のロジックをカスタムフック（useXxx）として再利用します。",
+    summary: [
+      "useField のようなカスタムフックで、繰り返す状態ロジックをすっきり分離します。",
+      "Error Boundary で、1 つの部品のエラーがアプリ全体を止めないようにします。",
+      "Part 0~7 を終えると「基礎コース修了証」が 1 枚別途発行されます。"
+    ],
+    quizzes: [
+      { q: "React のカスタムフックの関数名は、必ずどの接頭辞で始める必要がありますか？", opts: ["use", "get", "init"], a: 0, exp: "React のルール上、フックを呼ぶカスタムフックは use で始める必要があります（例：useFetch）。" },
+      { q: "Error Boundary の中心的な役割は？", opts: ["一部のコンポーネントのエラーでアプリ全体が落ちるのを防ぐ", "DB の自動バックアップ", "画像の解像度アップ"], a: 0, exp: "エラーが出た領域だけを代替 UI で表示し、サービス全体が止まるのを防ぎます。" }
+    ],
+    missions: [
+      "繰り返す入力フォームの状態を useField フックに切り出してみる",
+      "FE・BE 単一リポジトリのフォルダ構成を理解する"
+    ]
+  },
+  {
+    id: 8, track: "ext", code: "P8", title: "GraphQL",
+    sub: "Apollo Server v5 · Client v4",
+    url: "https://courses.mooc.fi/",
+    eif: "REST が決まったパケット表なら、GraphQL は「必要なフィールドだけを選んでリクエストする」オーダーメイドのプロトコルです。",
+    summary: [
+      "単一のエンドポイントで、クライアントが欲しいフィールドだけを正確に要求します。",
+      "オーバーフェッチ（不要なデータまで受け取る）とアンダーフェッチを減らします。",
+      "2026-01 時点では Apollo Server v5 / Client v4 を使います。"
+    ],
+    quizzes: [
+      { q: "GraphQL の最大の利点は？", opts: ["欲しいデータフィールドだけを選んで 1 回でリクエストできる", "インターネットなしで動く", "常に SQL なしでファイルだけを使う"], a: 0, exp: "Query で必要な項目だけを指定でき、ネットワークの無駄を減らせます。" },
+      { q: "GraphQL でデータを「変更（作成/更新/削除）」するときに使う操作は？", opts: ["Mutation", "Query", "Comment"], a: 0, exp: "参照は Query、変更は Mutation、リアルタイム購読は Subscription です。" }
+    ],
+    missions: [
+      "REST vs GraphQL の違いを 2 行で比較整理する",
+      "簡単な GraphQL Query の例を 1 つ読んでみる"
+    ]
+  },
+  {
+    id: 9, track: "ext", code: "P9", title: "TypeScript（C# の強み爆発！）",
+    sub: "静的型付け、Zod 検証、Patientor プロジェクト",
+    url: "https://courses.mooc.fi/",
+    eif: "C# や Java のような静的型付け言語のインターフェース・ジェネリクスの経験がそのまま輝く最強のチートキーなパートです！",
+    summary: [
+      "JavaScript に静的型を付け、実行前にバグを見つけます。",
+      "外部入力（API レスポンス・フォーム）は Zod でランタイム検証まで行います。",
+      "C# 出身の開発者が最も早く吸収できるパートです。"
+    ],
+    quizzes: [
+      { q: "TypeScript が素の JavaScript より実務で有利な核心的な理由は？", opts: ["コンパイル（記述）段階で型エラーを事前に発見できる", "CPU クロックが 2 倍になる", "CSS なしで自動デザイン"], a: 0, exp: "誤字や誤った引数渡しを実行前に捕まえ、大規模プロジェクトの安定性を高めます。" },
+      { q: "外部から入ってきた JSON が実際の型と合っているか、実行中（ランタイム）に検証するツールは？", opts: ["Zod", "Photoshop", "Paint"], a: 0, exp: "TypeScript の型はランタイムに消えるので、Zod のようなスキーマ検証器が必須です。" }
+    ],
+    missions: [
+      "C# の class/interface を 1 つ TypeScript の interface に書き換えてみる",
+      "Patientor プロジェクトのサンプル構成をざっと見る"
+    ]
+  },
+  {
+    id: 10, track: "ext", code: "P10", title: "React Native (Expo)",
+    sub: "モバイルアプリを作る（2026-04 Expo 更新）",
+    url: "https://courses.mooc.fi/",
+    eif: "機器監視画面を iPhone／Android アプリにも拡張したいとき、React の知識をそのまま再利用できます。",
+    summary: [
+      "React の文法そのままで iOS・Android のネイティブアプリを開発します。",
+      "Expo を使えば、複雑な Xcode/Android Studio の設定なしで素早くテストできます。",
+      "Web 開発と違い、div/p の代わりに View/Text コンポーネントを使います。"
+    ],
+    quizzes: [
+      { q: "React Native で、Web の <div> の代わりに使う基本レイアウトコンポーネントは？", opts: ["<View>", "<table>", "<header>"], a: 0, exp: "React Native は <View>（コンテナ）と <Text>（文字）を基本に使います。" },
+      { q: "React Native の入門・実習を簡単にしてくれるフレームワーク（2026-04 反映）は？", opts: ["Expo", "BIOS", "CMD"], a: 0, exp: "Expo Go でスマホから QR を読み取るだけで、すぐに自分のアプリをテストできます。" }
+    ],
+    missions: [
+      "選択トラック：モバイルダッシュボードのアイデアを 1 行メモする",
+      "Expo 公式ドキュメントの最初のページを覗いてみる"
+    ]
+  },
+  {
+    id: 11, track: "ext", code: "P11", title: "CI/CD 自動化",
+    sub: "GitHub Actions、自動テスト・デプロイ",
+    url: "https://courses.mooc.fi/",
+    eif: "現場の Set-Up のたびに手でコピーしていた手順を、push 1 回で「自動チェック → ビルド → デプロイ」できるように自動化するステップです。",
+    summary: [
+      "CI（継続的インテグレーション）：コードを上げるたびに自動テスト・リントを実行します。",
+      "CD（継続的デプロイ）：テストに合格したコードだけをサーバーに自動反映します。",
+      "GitHub Actions（.github/workflows）で、YAML ファイルにパイプラインを書きます。"
+    ],
+    quizzes: [
+      { q: "CI（継続的インテグレーション）の核心的な目的は？", opts: ["コード統合時に自動テストでエラーを早期発見する", "モニターの明るさを調整する", "プリンタードライバーをインストールする"], a: 0, exp: "小さな変更ごとに自動検証して、大きな障害を防ぎます。" },
+      { q: "GitHub リポジトリで自動化ワークフローを定義するファイル形式は？", opts: ["YAML(.yml)", "JPG", "MP3"], a: 0, exp: ".github/workflows/*.yml ファイルにテスト・ビルド・デプロイの手順を書きます。" }
+    ],
+    missions: [
+      "自分のリポジトリの README に CI/CD 導入目標を 1 行書く",
+      "GitHub Actions の基本ワークフローの例を 1 つ読んでみる"
+    ]
+  },
+  {
+    id: 12, track: "ext", code: "P12", title: "Containers (Docker)",
+    sub: "どこでも同じように動く環境をまとめる",
+    url: "https://courses.mooc.fi/",
+    eif: "Docker Desktop で開発・デプロイ環境の差を減らし、「自分の PC では動くのに」問題を完全に終わらせます。",
+    summary: [
+      "アプリ・ランタイム・設定を 1 つのコンテナイメージにまとめてデプロイします。",
+      "Dockerfile でイメージを定義し、docker-compose で DB＋サーバーを一括で立ち上げます。",
+      "ローカル・テスト・本番環境をそろえて、現場のトラブルを大きく減らします。"
+    ],
+    quizzes: [
+      { q: "Docker コンテナを使う最大の理由は？", opts: ["どの環境でも同じ実行環境を保証できる", "CPU の物理コアが増える", "バッテリー寿命が 10 倍"], a: 0, exp: "OS やライブラリのバージョン差で生じるデプロイ障害を根本から防ぎます。" },
+      { q: "複数のコンテナ（例：Web サーバー＋DB）をまとめて定義・実行するツールは？", opts: ["Docker Compose", "PowerPoint", "Excel"], a: 0, exp: "docker-compose.yml 1 つで、マルチコンテナスタックを 1 コマンドで立ち上げます。" }
+    ],
+    missions: [
+      "PC の Docker Desktop で docker --version を確認してみる",
+      "Dockerfile の 4 行基本構成（FROM/WORKDIR/COPY/CMD）を覚える"
+    ]
+  },
+  {
+    id: 13, track: "ext", code: "P13", title: "リレーショナル DB（PostgreSQL）",
+    sub: "SQL、Sequelize ORM、マイグレーション",
+    url: "https://courses.mooc.fi/",
+    eif: "以前の Oracle/MySQL（SQL）の感覚がそのまま通じるパート！機器履歴のように関係がはっきりしたデータにぴったりです。",
+    summary: [
+      "PostgreSQL は実務や AI（pgvector）で最もよく使われるオープンソース RDB です。",
+      "ORM（Sequelize など）で JS/TS コードとテーブルをすっきりつなぎます。",
+      "マイグレーションでテーブル構造の変更履歴を安全に管理します。"
+    ],
+    quizzes: [
+      { q: "テーブル構造（カラム追加など）の変更履歴をバージョン管理する手法は？", opts: ["マイグレーション（Migration）", "ディスクのデフラグ", "スクリーンショット"], a: 0, exp: "マイグレーションファイルで、チームメンバーと本番サーバーの DB スキーマを安全に同期します。" },
+      { q: "PostgreSQL に最も向いているデータの形は？", opts: ["表・関係・整合性が重要な構造化データ", "ランダムな動画ストリームの原本", "非圧縮の BMP 写真だけ"], a: 0, exp: "機器履歴、注文・決済、ユーザー権限など、関係がはっきりした業務データに最強です。" }
+    ],
+    missions: [
+      "機器（machines）↔ アラーム（alarms）の 1:N テーブル関係を描いてみる",
+      "MongoDB vs PostgreSQL の違いを 2 行で整理する"
+    ]
+  },
+  {
+    id: 14, track: "ext", code: "P14", title: "Next.js フルスタック（新設！）",
+    sub: "2026-04-25 新設 · 課題 26 個",
+    url: "https://courses.mooc.fi/",
+    eif: "フロント（React）＋バックエンド（API）＋デプロイを 1 つのフレームワークに統合した最終ボスステージです！",
+    summary: [
+      "2026 年 4 月 25 日に新設された最新のフルスタックパート（課題 26 個）。",
+      "サーバーコンポーネント・SSR で、初回画面の読み込み速度と SEO を同時に確保します。",
+      "Hybrid Full Stack ポートフォリオの最終仕上げにぴったりです。"
+    ],
+    quizzes: [
+      { q: "2026 年 4 月に新設された Full Stack Open Part 14 のテーマは？", opts: ["Next.js", "COBOL", "Flash"], a: 0, exp: "最新の統合 React フルスタックフレームワーク Next.js が Part 14 として追加されました。" },
+      { q: "サーバーで HTML をあらかじめ作って送る（SSR）方式の大きな利点は？", opts: ["初回読み込みの体感速度・検索エンジンでの表示（SEO）に有利", "ブラウザのインストールが不要", "Wi-Fi なしで接続できる"], a: 0, exp: "検索エンジンが内容をすぐ読め、最初の画面表示も速くなります。" }
+    ],
+    missions: [
+      "機器ダッシュボードの最終ポートフォリオ名を 1 つ決めてみる",
+      "オールクリア後、Pickle と AI 統合（Phase 3）ロードマップを続ける"
+    ]
+  }
+];
+
+const STAGES_BY_LANG = { kr: STAGES_KR, en: STAGES_EN, es: STAGES_ES, zh: STAGES_ZH, ja: STAGES_JA };
+const LANGS = ["kr", "en", "es", "zh", "ja"];
+const LANG_KEY = "fso_lang";
+const HTML_LANG = { kr: "ko", en: "en", es: "es", zh: "zh-CN", ja: "ja" };
+
+let lang = "kr";
+let STAGES = STAGES_KR;
+
+const RANKS = [
+  { min: 0, kr: "Lv.1 장비 루키", en: "Lv.1 Equipment Rookie", es: "Lv.1 Novato de Equipo", zh: "Lv.1 设备新手", ja: "Lv.1 機器ルーキー" },
+  { min: 300, kr: "Lv.2 JS 탐색가", en: "Lv.2 JS Explorer", es: "Lv.2 Explorador de JS", zh: "Lv.2 JS 探索者", ja: "Lv.2 JS 探検家" },
+  { min: 700, kr: "Lv.3 React 빌더", en: "Lv.3 React Builder", es: "Lv.3 Constructor de React", zh: "Lv.3 React 构建者", ja: "Lv.3 React ビルダー" },
+  { min: 1200, kr: "Lv.4 REST 아키텍트", en: "Lv.4 REST Architect", es: "Lv.4 Arquitecto REST", zh: "Lv.4 REST 架构师", ja: "Lv.4 REST アーキテクト" },
+  { min: 1900, kr: "Lv.5 풀스택 엔지니어", en: "Lv.5 Full Stack Engineer", es: "Lv.5 Ingeniero Full Stack", zh: "Lv.5 全栈工程师", ja: "Lv.5 フルスタックエンジニア" },
+  { min: 2700, kr: "Lv.6 하이브리드 마스터", en: "Lv.6 Hybrid Master", es: "Lv.6 Maestro Híbrido", zh: "Lv.6 混合型大师", ja: "Lv.6 ハイブリッドマスター" }
+];
+
+const I18N = {
+  kr: {
+    docTitle: "풀스택 퀘스트",
+    brandTitle: "풀스택 퀘스트",
+    rankSuffix: "헬싱키대 Full Stack Open",
+    lblCleared: "클리어 파트",
+    lblQuiz: "정답 퀴즈",
+    lblCombo: "최고 콤보",
+    coreTrack: (n) => "핵심 5학점(0~5): " + n + "/6",
+    nextLv: (name, xp) => name + "까지 " + xp + " XP",
+    maxLv: "최고 레벨 달성!",
+    badgeCore: "핵심 5학점",
+    badgeTs: "TS 정복",
+    badgeOps: "배포·도커",
+    badgeAll: "올클리어",
+    tabAria: "트랙 필터",
+    tabAll: "전체 (15)",
+    tabCore: "핵심 0~5",
+    tabExt: "심화 6~14",
+    tabTodo: "미완료만",
+    footerXp: "퀴즈 정답 +50 XP · 미션 체크 +50 XP · 파트 올클리어 +100 XP",
+    promptLink: "피클에게 오늘의 퀘스트 추천받기 →",
+    promptText: "풀스택 퀘스트 게임 진행상황 확인하고 오늘 할 파트 추천해 줘",
+    resetBtn: "진행 기록 초기화",
+    resetAsk: "모든 XP·클리어 기록을 지울까요?",
+    resetYes: "지우기",
+    resetNo: "취소",
+    resetDone: "기록이 초기화되었습니다",
+    back: "← 맵으로",
+    clearBanner: "CLEAR! 이 파트 퀴즈와 보스 미션을 모두 마쳤습니다 (+100 XP 획득)",
+    quizTitle: "실전 퀴즈",
+    missionTitle: "보스 미션 (실습 체크)",
+    officialLink: "공식 페이지 열기",
+    nextPart: (n) => "Part " + n + "로 →",
+    backToMap: "맵으로 돌아가기",
+    eifPrefix: "C# · EIF 연결 힌트:",
+    allCleared: "모든 파트를 클리어했습니다!",
+    chipCore: "핵심 5학점",
+    chipExt: "심화",
+    chipQuiz: (n) => "퀴즈 " + n + "/2",
+    chipMission: (n) => "미션 " + n + "/2",
+    chipRecommended: "추천",
+    detailChipCore: "핵심 5학점 트랙",
+    detailChipExt: "심화 확장 트랙",
+    toastPartClear: "PART CLEAR! +150 XP",
+    toastCorrect: (combo) => "정답! +50 XP (" + combo + " 콤보)",
+    toastWrong: "아쉬워요! 다시 골라 보세요",
+    fbCorrect: "정답! ",
+    fbWrong: "다시 도전해 보세요! ",
+    toastMissionDone: "미션 완료! +50 XP"
+  },
+  en: {
+    docTitle: "Full Stack Quest",
+    brandTitle: "Full Stack Quest",
+    rankSuffix: "University of Helsinki · Full Stack Open",
+    lblCleared: "Parts cleared",
+    lblQuiz: "Quizzes correct",
+    lblCombo: "Best combo",
+    coreTrack: (n) => "Core 5 credits (0~5): " + n + "/6",
+    nextLv: (name, xp) => xp + " XP to " + name,
+    maxLv: "Max level reached!",
+    badgeCore: "Core 5 credits",
+    badgeTs: "TS Mastery",
+    badgeOps: "Deploy · Docker",
+    badgeAll: "All Clear",
+    tabAria: "Track filter",
+    tabAll: "All (15)",
+    tabCore: "Core 0~5",
+    tabExt: "Advanced 6~14",
+    tabTodo: "To-do only",
+    footerXp: "Correct quiz +50 XP · Mission checked +50 XP · Part cleared +100 XP",
+    promptLink: "Ask Pickle for today's quest →",
+    promptText: "Check my Full Stack Quest progress and recommend which part to do today",
+    resetBtn: "Reset progress",
+    resetAsk: "Delete all XP and clear records?",
+    resetYes: "Delete",
+    resetNo: "Cancel",
+    resetDone: "Progress reset",
+    back: "← Back to map",
+    clearBanner: "CLEAR! You finished this part's quiz and boss missions (+100 XP)",
+    quizTitle: "Practice quiz",
+    missionTitle: "Boss missions (practice check)",
+    officialLink: "Open official page",
+    nextPart: (n) => "Part " + n + " →",
+    backToMap: "Back to map",
+    eifPrefix: "C# · EIF connection hint:",
+    allCleared: "You cleared every part!",
+    chipCore: "Core 5 credits",
+    chipExt: "Advanced",
+    chipQuiz: (n) => "Quiz " + n + "/2",
+    chipMission: (n) => "Missions " + n + "/2",
+    chipRecommended: "Next up",
+    detailChipCore: "Core 5-credit track",
+    detailChipExt: "Advanced track",
+    toastPartClear: "PART CLEAR! +150 XP",
+    toastCorrect: (combo) => "Correct! +50 XP (" + combo + " combo)",
+    toastWrong: "Not quite! Try again",
+    fbCorrect: "Correct! ",
+    fbWrong: "Try again! ",
+    toastMissionDone: "Mission complete! +50 XP"
+  },
+  es: {
+    docTitle: "Full Stack Quest",
+    brandTitle: "Full Stack Quest",
+    rankSuffix: "Univ. de Helsinki · Full Stack Open",
+    lblCleared: "Partes completadas",
+    lblQuiz: "Quizzes correctos",
+    lblCombo: "Mejor combo",
+    coreTrack: (n) => "Núcleo 5 cr. (0~5): " + n + "/6",
+    nextLv: (name, xp) => "Faltan " + xp + " XP para " + name,
+    maxLv: "¡Nivel máximo alcanzado!",
+    badgeCore: "Núcleo 5 créditos",
+    badgeTs: "TS dominado",
+    badgeOps: "Deploy · Docker",
+    badgeAll: "Todo completado",
+    tabAria: "Filtro de ruta",
+    tabAll: "Todos (15)",
+    tabCore: "Núcleo 0~5",
+    tabExt: "Avanzado 6~14",
+    tabTodo: "Pendientes",
+    footerXp: "Quiz correcto +50 XP · Misión completada +50 XP · Parte completada +100 XP",
+    promptLink: "Pedir a Pickle la recomendación de hoy →",
+    promptText: "Revisa mi progreso en Full Stack Quest y recomiéndame qué parte estudiar hoy",
+    resetBtn: "Reiniciar progreso",
+    resetAsk: "¿Borrar todo el XP y el progreso?",
+    resetYes: "Borrar",
+    resetNo: "Cancelar",
+    resetDone: "Progreso reiniciado",
+    back: "← Volver al mapa",
+    clearBanner: "¡CLEAR! Completaste el quiz y las misiones de esta parte (+100 XP)",
+    quizTitle: "Quiz práctico",
+    missionTitle: "Misiones del jefe (práctica)",
+    officialLink: "Abrir página oficial",
+    nextPart: (n) => "Part " + n + " →",
+    backToMap: "Volver al mapa",
+    eifPrefix: "Pista de conexión C# · EIF:",
+    allCleared: "¡Completaste todas las partes!",
+    chipCore: "Núcleo 5 créditos",
+    chipExt: "Avanzado",
+    chipQuiz: (n) => "Quiz " + n + "/2",
+    chipMission: (n) => "Misión " + n + "/2",
+    chipRecommended: "Recomendado",
+    detailChipCore: "Ruta del núcleo (5 créditos)",
+    detailChipExt: "Ruta avanzada",
+    toastPartClear: "¡PARTE COMPLETADA! +150 XP",
+    toastCorrect: (combo) => "¡Correcto! +50 XP (combo " + combo + ")",
+    toastWrong: "¡Casi! Inténtalo de nuevo",
+    fbCorrect: "¡Correcto! ",
+    fbWrong: "¡Inténtalo de nuevo! ",
+    toastMissionDone: "¡Misión completada! +50 XP"
+  },
+  zh: {
+    docTitle: "全栈闯关",
+    brandTitle: "全栈闯关",
+    rankSuffix: "赫尔辛基大学 Full Stack Open",
+    lblCleared: "已通关章节",
+    lblQuiz: "答对题目",
+    lblCombo: "最高连击",
+    coreTrack: (n) => "核心5学分(0~5)：" + n + "/6",
+    nextLv: (name, xp) => "距离" + name + "还差 " + xp + " XP",
+    maxLv: "已达最高等级！",
+    badgeCore: "核心5学分",
+    badgeTs: "TS 精通",
+    badgeOps: "部署·Docker",
+    badgeAll: "全部通关",
+    tabAria: "路线筛选",
+    tabAll: "全部 (15)",
+    tabCore: "核心 0~5",
+    tabExt: "进阶 6~14",
+    tabTodo: "仅未完成",
+    footerXp: "答对一题 +50 XP · 勾选任务 +50 XP · 通关一章 +100 XP",
+    promptLink: "让 Pickle 推荐今日任务 →",
+    promptText: "查看我的 Full Stack Quest 游戏进度，推荐今天该学哪一章节",
+    resetBtn: "重置进度",
+    resetAsk: "确定清除所有 XP 和通关记录吗？",
+    resetYes: "清除",
+    resetNo: "取消",
+    resetDone: "进度已重置",
+    back: "← 返回地图",
+    clearBanner: "CLEAR! 你已完成本章的测验和 Boss 任务（获得 +100 XP）",
+    quizTitle: "实战测验",
+    missionTitle: "Boss 任务（实操打卡）",
+    officialLink: "打开官方页面",
+    nextPart: (n) => "前往 Part " + n + " →",
+    backToMap: "返回地图",
+    eifPrefix: "C# · EIF 关联提示：",
+    allCleared: "所有章节已全部通关！",
+    chipCore: "核心5学分",
+    chipExt: "进阶",
+    chipQuiz: (n) => "测验 " + n + "/2",
+    chipMission: (n) => "任务 " + n + "/2",
+    chipRecommended: "推荐",
+    detailChipCore: "核心5学分路线",
+    detailChipExt: "进阶扩展路线",
+    toastPartClear: "PART CLEAR! +150 XP",
+    toastCorrect: (combo) => "答对了！+50 XP（" + combo + " 连击）",
+    toastWrong: "差一点！再选一次吧",
+    fbCorrect: "答对了！ ",
+    fbWrong: "再试一次吧！ ",
+    toastMissionDone: "任务完成！+50 XP"
+  },
+  ja: {
+    docTitle: "フルスタッククエスト",
+    brandTitle: "フルスタッククエスト",
+    rankSuffix: "ヘルシンキ大学 Full Stack Open",
+    lblCleared: "クリアパート",
+    lblQuiz: "正解クイズ",
+    lblCombo: "最高コンボ",
+    coreTrack: (n) => "必須5単位(0~5): " + n + "/6",
+    nextLv: (name, xp) => name + "まで " + xp + " XP",
+    maxLv: "最高レベル達成！",
+    badgeCore: "必須5単位",
+    badgeTs: "TS 制覇",
+    badgeOps: "デプロイ・Docker",
+    badgeAll: "オールクリア",
+    tabAria: "トラックフィルター",
+    tabAll: "すべて (15)",
+    tabCore: "必須 0~5",
+    tabExt: "発展 6~14",
+    tabTodo: "未完了のみ",
+    footerXp: "クイズ正解 +50 XP · ミッションチェック +50 XP · パートコンプリート +100 XP",
+    promptLink: "Pickleに今日のクエストを相談する →",
+    promptText: "フルスタッククエストの進捗を確認して、今日やるパートを推薦して",
+    resetBtn: "進行記録をリセット",
+    resetAsk: "すべてのXP・クリア記録を消してもいいですか？",
+    resetYes: "削除",
+    resetNo: "キャンセル",
+    resetDone: "記録をリセットしました",
+    back: "← マップへ戻る",
+    clearBanner: "CLEAR! このパートのクイズとボスミッションをすべてクリアしました（+100 XP 獲得）",
+    quizTitle: "実戦クイズ",
+    missionTitle: "ボスミッション（実践チェック）",
+    officialLink: "公式ページを開く",
+    nextPart: (n) => "Part " + n + "へ →",
+    backToMap: "マップに戻る",
+    eifPrefix: "C# · EIF 関連ヒント：",
+    allCleared: "すべてのパートをクリアしました！",
+    chipCore: "必須5単位",
+    chipExt: "発展",
+    chipQuiz: (n) => "クイズ " + n + "/2",
+    chipMission: (n) => "ミッション " + n + "/2",
+    chipRecommended: "おすすめ",
+    detailChipCore: "必須5単位トラック",
+    detailChipExt: "発展トラック",
+    toastPartClear: "PART CLEAR! +150 XP",
+    toastCorrect: (combo) => "正解！+50 XP（" + combo + " コンボ）",
+    toastWrong: "惜しい！もう一度選んでみましょう",
+    fbCorrect: "正解！ ",
+    fbWrong: "もう一度チャレンジ！ ",
+    toastMissionDone: "ミッション完了！+50 XP"
+  }
+};
+
+function rankName(r) {
+  return r[lang] || r.kr;
+}
+
+function tr(key, ...args) {
+  const v = I18N[lang][key];
+  return typeof v === "function" ? v(...args) : v;
+}
+
+function loadLang() {
+  try {
+    const saved = sessionStorage.getItem(LANG_KEY);
+    return LANGS.indexOf(saved) >= 0 ? saved : "kr";
+  } catch { return "kr"; }
+}
+
+function saveLang(v) {
+  try { sessionStorage.setItem(LANG_KEY, v); } catch {}
+}
+
+// Key-per-item localStorage helpers
+function getJSON(k, fallback) {
+  try {
+    const raw = localStorage.getItem(k);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch { return fallback; }
+}
+function setJSON(k, v) {
+  try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+}
+function getNum(k, fallback = 0) {
+  const n = Number(localStorage.getItem(k));
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function loadStageState(id) {
+  return getJSON("fso_s_" + id, { q: {}, m: {}, bonus: 0 });
+}
+function saveStageState(id, st) {
+  setJSON("fso_s_" + id, st);
+}
+
+let activeFilter = "all";
+let currentStageId = null;
+
+function isStageCleared(stage) {
+  const st = loadStageState(stage.id);
+  const qOk = stage.quizzes.every((qq, idx) => st.q[idx] === qq.a);
+  const mOk = stage.missions.every((_, idx) => !!st.m[idx]);
+  return qOk && mOk;
+}
+
+function calcTotals() {
+  let xp = 0, cleared = 0, quizCorrect = 0, coreCleared = 0;
+  for (const s of STAGES) {
+    const st = loadStageState(s.id);
+    s.quizzes.forEach((qq, i) => {
+      if (st.q[i] === qq.a) { xp += 50; quizCorrect++; }
+    });
+    s.missions.forEach((_, i) => {
+      if (st.m[i]) xp += 50;
+    });
+    if (isStageCleared(s)) {
+      cleared++;
+      xp += 100;
+      if (s.track === "core") coreCleared++;
+    }
+  }
+  const bestCombo = getNum("fso_best_combo", 0);
+  return { xp, cleared, quizCorrect, coreCleared, bestCombo };
+}
+
+function getRank(xp) {
+  let cur = RANKS[0], next = RANKS[1] || null;
+  for (let i = 0; i < RANKS.length; i++) {
+    if (xp >= RANKS[i].min) {
+      cur = RANKS[i];
+      next = RANKS[i + 1] || null;
+    }
+  }
+  return { cur, next };
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+function applyStaticText() {
+  document.documentElement.lang = HTML_LANG[lang] || "ko";
+  document.title = tr("docTitle");
+  document.getElementById("brand-title").textContent = tr("brandTitle");
+  document.getElementById("lbl-cleared").textContent = tr("lblCleared");
+  document.getElementById("lbl-quiz").textContent = tr("lblQuiz");
+  document.getElementById("lbl-combo").textContent = tr("lblCombo");
+  document.querySelector("#bdg-core .badge-name").textContent = tr("badgeCore");
+  document.querySelector("#bdg-ts .badge-name").textContent = tr("badgeTs");
+  document.querySelector("#bdg-ops .badge-name").textContent = tr("badgeOps");
+  document.querySelector("#bdg-all .badge-name").textContent = tr("badgeAll");
+  document.querySelector(".tabs").setAttribute("aria-label", tr("tabAria"));
+  document.getElementById("tab-all").textContent = tr("tabAll");
+  document.getElementById("tab-core").textContent = tr("tabCore");
+  document.getElementById("tab-ext").textContent = tr("tabExt");
+  document.getElementById("tab-todo").textContent = tr("tabTodo");
+  document.getElementById("footer-xp").textContent = tr("footerXp");
+  document.getElementById("prompt-link").textContent = tr("promptLink");
+  document.getElementById("prompt-link").setAttribute("href", "prompt:" + tr("promptText"));
+  document.getElementById("reset-trigger").textContent = tr("resetBtn");
+  document.getElementById("btn-back").textContent = tr("back");
+  document.getElementById("detail-clear-banner").textContent = tr("clearBanner");
+  document.getElementById("lbl-detail-quiz").textContent = tr("quizTitle");
+  document.getElementById("lbl-detail-mission").textContent = tr("missionTitle");
+  document.getElementById("detail-official-link").textContent = tr("officialLink");
+  document.querySelectorAll(".lang-btn").forEach(b => {
+    const active = b.dataset.lang === lang;
+    b.classList.toggle("active", active);
+    b.setAttribute("aria-pressed", active ? "true" : "false");
+  });
+  const box = document.getElementById("reset-confirm");
+  if (box && box.classList.contains("confirm-inline")) {
+    showResetConfirm();
+  }
+}
+
+function renderMap() {
+  const t = calcTotals();
+  const { cur, next } = getRank(t.xp);
+
+  document.getElementById("rank-label").textContent = rankName(cur) + " · " + tr("rankSuffix");
+  document.getElementById("xp-pill").textContent = t.xp + " XP";
+  document.getElementById("stat-cleared").textContent = t.cleared + " / " + STAGES.length;
+  document.getElementById("stat-quiz").textContent = t.quizCorrect + " / 30";
+  document.getElementById("stat-combo").textContent = t.bestCombo;
+  document.getElementById("core-track-text").textContent = tr("coreTrack", t.coreCleared);
+
+  if (next) {
+    const pct = Math.min(100, Math.round(((t.xp - cur.min) / (next.min - cur.min)) * 100));
+    document.getElementById("xp-fill").style.width = pct + "%";
+    document.getElementById("next-lv-text").textContent = tr("nextLv", rankName(next), next.min - t.xp);
+  } else {
+    document.getElementById("xp-fill").style.width = "100%";
+    document.getElementById("next-lv-text").textContent = tr("maxLv");
+  }
+
+  // Badges
+  document.getElementById("bdg-core").classList.toggle("earned", t.coreCleared === 6);
+  document.getElementById("bdg-ts").classList.toggle("earned", isStageCleared(STAGES[9]));
+  document.getElementById("bdg-ops").classList.toggle("earned", isStageCleared(STAGES[11]) && isStageCleared(STAGES[12]));
+  document.getElementById("bdg-all").classList.toggle("earned", t.cleared === STAGES.length);
+
+  // First incomplete stage gets "current" glow
+  const firstTodo = STAGES.find(s => !isStageCleared(s));
+
+  const grid = document.getElementById("stage-grid");
+  grid.innerHTML = "";
+
+  const list = STAGES.filter(s => {
+    if (activeFilter === "core") return s.track === "core";
+    if (activeFilter === "ext") return s.track === "ext";
+    if (activeFilter === "todo") return !isStageCleared(s);
+    return true;
+  });
+
+  if (list.length === 0) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:32px;color:var(--green);font-weight:800;">${tr("allCleared")}</div>`;
+    return;
+  }
+
+  for (const s of list) {
+    const st = loadStageState(s.id);
+    const qDone = s.quizzes.filter((qq, i) => st.q[i] === qq.a).length;
+    const mDone = s.missions.filter((_, i) => !!st.m[i]).length;
+    const cleared = isStageCleared(s);
+    const isCurrent = !cleared && firstTodo && firstTodo.id === s.id;
+
+    const btn = document.createElement("button");
+    btn.className = "stage-card" + (cleared ? " cleared" : "") + (isCurrent ? " current" : "");
+    btn.type = "button";
+    btn.innerHTML = `
+      <div class="node-num">${cleared ? "OK" : s.code}</div>
+      <div class="stage-body">
+        <div class="stage-title">Part ${s.id}. ${s.title}</div>
+        <div class="stage-sub">${s.sub}</div>
+        <div class="stage-meta">
+          <span class="chip ${s.track === "core" ? "core" : ""}">${s.track === "core" ? tr("chipCore") : tr("chipExt")}</span>
+          <span class="chip ${qDone === 2 ? "ok" : ""}">${tr("chipQuiz", qDone)}</span>
+          <span class="chip ${mDone === 2 ? "ok" : ""}">${tr("chipMission", mDone)}</span>
+          ${isCurrent ? `<span class="chip xp">${tr("chipRecommended")}</span>` : ""}
+        </div>
+      </div>
+    `;
+    btn.addEventListener("click", () => openStage(s.id));
+    grid.appendChild(btn);
+  }
+}
+
+function openStage(id) {
+  currentStageId = id;
+  document.getElementById("map-view").classList.add("view-hidden");
+  document.getElementById("detail-view").classList.remove("view-hidden");
+  window.scrollTo({ top: 0, behavior: "instant" });
+  renderDetail();
+}
+
+function closeStage() {
+  currentStageId = null;
+  document.getElementById("detail-view").classList.add("view-hidden");
+  document.getElementById("map-view").classList.remove("view-hidden");
+  renderMap();
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function renderDetail() {
+  const s = STAGES.find(x => x.id === currentStageId);
+  if (!s) return;
+  const st = loadStageState(s.id);
+  const t = calcTotals();
+  const cleared = isStageCleared(s);
+
+  document.getElementById("detail-xp-pill").textContent = t.xp + " XP";
+  document.getElementById("detail-clear-banner").classList.toggle("view-hidden", !cleared);
+
+  document.getElementById("detail-chips").innerHTML = `
+    <span class="chip ${s.track === "core" ? "core" : ""}">${s.track === "core" ? tr("detailChipCore") : tr("detailChipExt")}</span>
+    <span class="chip xp">Part ${s.id} / 14</span>
+  `;
+  document.getElementById("detail-title").textContent = `Part ${s.id}. ${s.title}`;
+  document.getElementById("detail-sub").textContent = s.sub;
+  document.getElementById("detail-eif").innerHTML = `<strong>${tr("eifPrefix")}</strong> ${s.eif}`;
+  document.getElementById("detail-summary").innerHTML = s.summary.map(x => `<li>${x}</li>`).join("");
+  document.getElementById("detail-official-link").href = s.url;
+
+  const qCorrect = s.quizzes.filter((qq, i) => st.q[i] === qq.a).length;
+  const mDone = s.missions.filter((_, i) => !!st.m[i]).length;
+  document.getElementById("detail-quiz-score").textContent = qCorrect + "/" + s.quizzes.length;
+  document.getElementById("detail-mission-score").textContent = mDone + "/" + s.missions.length;
+
+  // Render quizzes
+  const qWrap = document.getElementById("detail-quiz");
+  qWrap.innerHTML = "";
+  s.quizzes.forEach((qq, qi) => {
+    const picked = st.q[qi];
+    const answered = picked !== undefined;
+    const isRight = picked === qq.a;
+
+    const item = document.createElement("div");
+    item.className = "quiz-item";
+    const qDiv = document.createElement("div");
+    qDiv.className = "quiz-q";
+    qDiv.textContent = "Q" + (qi + 1) + ". " + qq.q;
+    item.appendChild(qDiv);
+
+    qq.opts.forEach((optText, oi) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "opt-btn";
+      b.textContent = (oi + 1) + ". " + optText;
+      if (answered && oi === picked) {
+        b.classList.add(isRight ? "correct" : "wrong");
+      }
+      if (answered && isRight) {
+        b.disabled = true;
+      }
+      b.addEventListener("click", () => {
+        const curSt = loadStageState(s.id);
+        const wasCleared = isStageCleared(s);
+        const alreadyRight = curSt.q[qi] === qq.a;
+        curSt.q[qi] = oi;
+        saveStageState(s.id, curSt);
+
+        if (oi === qq.a) {
+          let combo = getNum("fso_combo_now", 0) + 1;
+          localStorage.setItem("fso_combo_now", String(combo));
+          if (combo > getNum("fso_best_combo", 0)) {
+            localStorage.setItem("fso_best_combo", String(combo));
+          }
+          if (!alreadyRight) {
+            if (!wasCleared && isStageCleared(s)) {
+              showToast(tr("toastPartClear"));
+            } else {
+              showToast(tr("toastCorrect", combo));
+            }
+          }
+        } else {
+          localStorage.setItem("fso_combo_now", "0");
+          showToast(tr("toastWrong"));
+        }
+        renderDetail();
+      });
+      item.appendChild(b);
+    });
+
+    if (answered) {
+      const fb = document.createElement("div");
+      fb.className = "quiz-fb " + (isRight ? "ok" : "bad");
+      fb.textContent = (isRight ? tr("fbCorrect") : tr("fbWrong")) + qq.exp;
+      item.appendChild(fb);
+    }
+
+    qWrap.appendChild(item);
+  });
+
+  // Render missions
+  const mWrap = document.getElementById("detail-missions");
+  mWrap.innerHTML = "";
+  s.missions.forEach((txt, mi) => {
+    const done = !!st.m[mi];
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = "mission-row" + (done ? " done" : "");
+    const chk = document.createElement("span");
+    chk.className = "chk";
+    chk.textContent = done ? "✓" : "";
+    const mtext = document.createElement("span");
+    mtext.className = "mission-text";
+    mtext.textContent = txt;
+    row.appendChild(chk);
+    row.appendChild(mtext);
+    row.addEventListener("click", () => {
+      const curSt = loadStageState(s.id);
+      const wasCleared = isStageCleared(s);
+      curSt.m[mi] = !curSt.m[mi];
+      saveStageState(s.id, curSt);
+      if (curSt.m[mi]) {
+        if (!wasCleared && isStageCleared(s)) {
+          showToast(tr("toastPartClear"));
+        } else {
+          showToast(tr("toastMissionDone"));
+        }
+      }
+      renderDetail();
+    });
+    mWrap.appendChild(row);
+  });
+
+  const nextBtn = document.getElementById("btn-next-stage");
+  if (s.id < STAGES.length - 1) {
+    nextBtn.textContent = tr("nextPart", s.id + 1);
+    nextBtn.onclick = () => openStage(s.id + 1);
+  } else {
+    nextBtn.textContent = tr("backToMap");
+    nextBtn.onclick = closeStage;
+  }
+}
+
+function showResetConfirm() {
+  const box = document.getElementById("reset-confirm");
+  box.className = "confirm-inline";
+  box.innerHTML = `<span>${tr("resetAsk")}</span>
+    <button type="button" style="background:#fb7185;color:#111827;" id="do-reset">${tr("resetYes")}</button>
+    <button type="button" style="background:#2b3a63;color:#f3f6ff;" id="cancel-reset">${tr("resetNo")}</button>`;
+  document.getElementById("cancel-reset").onclick = hideResetConfirm;
+  document.getElementById("do-reset").onclick = () => {
+    STAGES.forEach(s => localStorage.removeItem("fso_s_" + s.id));
+    localStorage.removeItem("fso_combo_now");
+    localStorage.removeItem("fso_best_combo");
+    hideResetConfirm();
+    renderMap();
+    showToast(tr("resetDone"));
+  };
+}
+
+function hideResetConfirm() {
+  const box = document.getElementById("reset-confirm");
+  box.className = "view-hidden";
+  box.innerHTML = "";
+}
+
+function setLang(next) {
+  if (!STAGES_BY_LANG[next]) next = "kr";
+  lang = next;
+  STAGES = STAGES_BY_LANG[lang];
+  saveLang(lang);
+  applyStaticText();
+  renderMap();
+  if (currentStageId !== null) renderDetail();
+}
+
+// Tabs
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    activeFilter = tab.dataset.filter;
+    renderMap();
+  });
+});
+
+document.getElementById("btn-back").addEventListener("click", closeStage);
+document.getElementById("reset-trigger").addEventListener("click", showResetConfirm);
+
+// Language switch
+document.querySelectorAll(".lang-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const next = btn.dataset.lang;
+    if (next === lang || !STAGES_BY_LANG[next]) return;
+    setLang(next);
+  });
+});
+
+// Init
+lang = loadLang();
+STAGES = STAGES_BY_LANG[lang];
+applyStaticText();
+renderMap();
+</script>
+</body>
+</html>
