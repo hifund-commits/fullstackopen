@@ -421,6 +421,21 @@ body {
   color: #ffe4e6;
 }
 .opt-btn:disabled { cursor: default; }
+.quiz-shuffle-btn {
+  appearance: none;
+  background: #0f172d;
+  border: 1.5px solid #2b3a63;
+  color: #cfe0ff;
+  font-family: Pretendard, sans-serif;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 12px;
+  min-height: 44px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+.quiz-shuffle-btn:active { transform: scale(0.98); }
 .quiz-fb {
   margin-top: 9px;
   padding: 10px 12px;
@@ -722,6 +737,9 @@ body {
 
     <section class="section-card">
       <h3><span id="lbl-detail-quiz">실전 퀴즈</span> <span id="detail-quiz-score" style="font-size:13px;color:var(--amber);">0/2</span></h3>
+      <div style="display:flex;justify-content:flex-end;margin:-6px 0 10px;">
+        <button type="button" id="btn-shuffle-quiz" class="quiz-shuffle-btn">🔀 보기 순서 다시 섞기</button>
+      </div>
       <div id="detail-quiz"></div>
     </section>
 
@@ -2207,6 +2225,38 @@ function migrateQuizPositions() {
   } catch {}
 }
 
+// Runtime option shuffle (2026-12-24): every time a stage is opened (or the page is reloaded),
+// each quiz gets a fresh Fisher-Yates permutation mapping display slot -> canonical option index.
+// Saved picks (st.q) always keep canonical indexes, so the QUIZ_POS_MAP migration, XP and
+// cleared-state checks still work. Permutations are keyed by stage id, so switching the
+// language while a stage is open keeps the same 1/2/3 positions.
+const QUIZ_PERMS = {};
+function fisherYatesPerm(n) {
+  const perm = [];
+  for (let i = 0; i < n; i++) perm.push(i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = perm[i];
+    perm[i] = perm[j];
+    perm[j] = tmp;
+  }
+  return perm;
+}
+function ensureStagePerms(stage, force) {
+  const cur = QUIZ_PERMS[stage.id];
+  if (force || !cur || cur.length !== stage.quizzes.length) {
+    QUIZ_PERMS[stage.id] = stage.quizzes.map(qq => fisherYatesPerm(qq.opts.length));
+  }
+  return QUIZ_PERMS[stage.id];
+}
+function reshuffleQuiz() {
+  if (currentStageId === null) return;
+  const s = STAGES.find(x => x.id === currentStageId);
+  if (!s) return;
+  ensureStagePerms(s, true);
+  renderDetail();
+}
+
 const HTML_LANG = { kr: "ko", en: "en", es: "es", zh: "zh-CN", ja: "ja" };
 
 let lang = "kr";
@@ -2251,6 +2301,7 @@ const I18N = {
     back: "← 맵으로",
     clearBanner: "CLEAR! 이 파트 퀴즈와 보스 미션을 모두 마쳤습니다 (+100 XP 획득)",
     quizTitle: "실전 퀴즈",
+    shuffleQuiz: "보기 순서 다시 섞기",
     missionTitle: "보스 미션 (실습 체크)",
     officialLink: "공식 페이지 열기",
     nextPart: (n) => "Part " + n + "로 →",
@@ -2300,6 +2351,7 @@ const I18N = {
     back: "← Back to map",
     clearBanner: "CLEAR! You finished this part's quiz and boss missions (+100 XP)",
     quizTitle: "Practice quiz",
+    shuffleQuiz: "Shuffle choices",
     missionTitle: "Boss missions (practice check)",
     officialLink: "Open official page",
     nextPart: (n) => "Part " + n + " →",
@@ -2349,6 +2401,7 @@ const I18N = {
     back: "← Volver al mapa",
     clearBanner: "¡CLEAR! Completaste el quiz y las misiones de esta parte (+100 XP)",
     quizTitle: "Quiz práctico",
+    shuffleQuiz: "Mezclar opciones",
     missionTitle: "Misiones del jefe (práctica)",
     officialLink: "Abrir página oficial",
     nextPart: (n) => "Part " + n + " →",
@@ -2398,6 +2451,7 @@ const I18N = {
     back: "← 返回地图",
     clearBanner: "CLEAR! 你已完成本章的测验和 Boss 任务（获得 +100 XP）",
     quizTitle: "实战测验",
+    shuffleQuiz: "重新打乱选项",
     missionTitle: "Boss 任务（实操打卡）",
     officialLink: "打开官方页面",
     nextPart: (n) => "前往 Part " + n + " →",
@@ -2447,6 +2501,7 @@ const I18N = {
     back: "← マップへ戻る",
     clearBanner: "CLEAR! このパートのクイズとボスミッションをすべてクリアしました（+100 XP 獲得）",
     quizTitle: "実戦クイズ",
+    shuffleQuiz: "選択肢をシャッフル",
     missionTitle: "ボスミッション（実践チェック）",
     officialLink: "公式ページを開く",
     nextPart: (n) => "Part " + n + "へ →",
@@ -2579,6 +2634,8 @@ function applyStaticText() {
   document.getElementById("footer-xp").textContent = tr("footerXp");
   document.getElementById("quest-tip").textContent = tr("questTip");
   document.getElementById("reset-trigger").textContent = tr("resetBtn");
+  const shuffleBtn = document.getElementById("btn-shuffle-quiz");
+  if (shuffleBtn) shuffleBtn.textContent = "🔀 " + tr("shuffleQuiz");
   document.getElementById("btn-back").textContent = tr("back");
   document.getElementById("detail-clear-banner").textContent = tr("clearBanner");
   document.getElementById("lbl-detail-quiz").textContent = tr("quizTitle");
@@ -2669,6 +2726,8 @@ function renderMap() {
 
 function openStage(id) {
   currentStageId = id;
+  const openedStage = STAGES.find(x => x.id === id);
+  if (openedStage) ensureStagePerms(openedStage, true);
   document.getElementById("map-view").classList.add("view-hidden");
   document.getElementById("detail-view").classList.remove("view-hidden");
   window.scrollTo({ top: 0, behavior: "instant" });
@@ -2708,10 +2767,12 @@ function renderDetail() {
   document.getElementById("detail-quiz-score").textContent = qCorrect + "/" + s.quizzes.length;
   document.getElementById("detail-mission-score").textContent = mDone + "/" + s.missions.length;
 
-  // Render quizzes
+  // Render quizzes (choices drawn in this open's random order; picks stay canonical)
   const qWrap = document.getElementById("detail-quiz");
   qWrap.innerHTML = "";
+  const perms = ensureStagePerms(s, false);
   s.quizzes.forEach((qq, qi) => {
+    const perm = perms[qi] || qq.opts.map((_, oi) => oi);
     const picked = st.q[qi];
     const answered = picked !== undefined;
     const isRight = picked === qq.a;
@@ -2723,11 +2784,13 @@ function renderDetail() {
     qDiv.textContent = "Q" + (qi + 1) + ". " + qq.q;
     item.appendChild(qDiv);
 
-    qq.opts.forEach((optText, oi) => {
+    perm.forEach((oi, di) => {
+      const optText = qq.opts[oi];
       const b = document.createElement("button");
       b.type = "button";
       b.className = "opt-btn";
-      b.textContent = (oi + 1) + ". " + optText;
+      b.dataset.orig = String(oi);
+      b.textContent = (di + 1) + ". " + optText;
       if (answered && oi === picked) {
         b.classList.add(isRight ? "correct" : "wrong");
       }
@@ -2860,6 +2923,7 @@ document.querySelectorAll(".tab").forEach(tab => {
 });
 
 document.getElementById("btn-back").addEventListener("click", closeStage);
+document.getElementById("btn-shuffle-quiz").addEventListener("click", reshuffleQuiz);
 document.getElementById("reset-trigger").addEventListener("click", showResetConfirm);
 
 // Language switch
