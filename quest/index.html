@@ -54,7 +54,7 @@ body {
 
 /* Top HUD Console */
 .hud {
-  background: #14181f url(_platform/backdrops/d3.jpg) center / cover;
+  background: radial-gradient(circle at 12% 0%, rgba(52, 211, 153, 0.16), transparent 42%), radial-gradient(circle at 100% 100%, rgba(96, 165, 250, 0.14), transparent 46%), linear-gradient(135deg, #14181f 0%, #16203a 55%, #101a2e 100%);
   border: 1px solid #354778;
   border-radius: 22px;
   padding: 18px;
@@ -693,8 +693,8 @@ body {
 
     <div class="footer-note">
       <div id="footer-xp">퀴즈 정답 +50 XP · 미션 체크 +50 XP · 파트 올클리어 +100 XP</div>
-      <div style="margin-top:4px;">
-        <a id="prompt-link" href="prompt:풀스택 퀘스트 게임 진행상황 확인하고 오늘 할 파트 추천해 줘" style="color:#93c5fd;text-decoration:none;font-weight:700;">피클에게 오늘의 퀘스트 추천받기 →</a>
+      <div style="margin-top:4px;color:#9eb0d6;">
+        <span id="quest-tip">진행 상황은 이 브라우저에 자동 저장됩니다. '추천' 배지가 붙은 다음 파트부터 차근차근 도전해 보세요.</span>
       </div>
       <button class="reset-btn" id="reset-trigger">진행 기록 초기화</button>
       <div id="reset-confirm" class="view-hidden"></div>
@@ -1023,7 +1023,7 @@ const STAGES_KR = [
     ],
     missions: [
       "장비 대시보드 최종 포트폴리오 이름 하나 정해 보기",
-      "올클리어 후 피클과 AI 통합(Phase 3) 로드맵 이어가기"
+      "올클리어 후 AI 통합(Phase 3) 로드맵 이어가기"
     ]
   }
 ];
@@ -1311,7 +1311,7 @@ const STAGES_EN = [
     ],
     missions: [
       "Pick a final portfolio name for the equipment dashboard",
-      "After clearing everything, continue the AI integration (Phase 3) roadmap with Pickle"
+      "After clearing everything, continue the AI integration (Phase 3) roadmap"
     ]
   }
 ];
@@ -1599,7 +1599,7 @@ const STAGES_ES = [
     ],
     missions: [
       "Definir un nombre para el portafolio final del tablero de equipos",
-      "Después de completar todo, seguir con Pickle el roadmap de integración de IA (Phase 3)"
+      "Después de completar todo, seguir el roadmap de integración de IA (Phase 3)"
     ]
   }
 ];
@@ -1887,7 +1887,7 @@ const STAGES_ZH = [
     ],
     missions: [
       "为设备仪表盘的最终作品集取一个名字",
-      "全部通关后，和 Pickle 继续推进 AI 整合（Phase 3）路线图"
+      "全部通关后，继续推进 AI 整合（Phase 3）路线图"
     ]
   }
 ];
@@ -2175,7 +2175,7 @@ const STAGES_JA = [
     ],
     missions: [
       "機器ダッシュボードの最終ポートフォリオ名を 1 つ決めてみる",
-      "オールクリア後、Pickle と AI 統合（Phase 3）ロードマップを続ける"
+      "オールクリア後、AI 統合（Phase 3）ロードマップを続ける"
     ]
   }
 ];
@@ -2218,8 +2218,7 @@ const I18N = {
     tabExt: "심화 6~14",
     tabTodo: "미완료만",
     footerXp: "퀴즈 정답 +50 XP · 미션 체크 +50 XP · 파트 올클리어 +100 XP",
-    promptLink: "피클에게 오늘의 퀘스트 추천받기 →",
-    promptText: "풀스택 퀘스트 게임 진행상황 확인하고 오늘 할 파트 추천해 줘",
+    questTip: "진행 상황은 이 브라우저에 자동 저장됩니다. '추천' 배지가 붙은 다음 파트부터 차근차근 도전해 보세요.",
     resetBtn: "진행 기록 초기화",
     resetAsk: "모든 XP·클리어 기록을 지울까요?",
     resetYes: "지우기",
@@ -2268,8 +2267,7 @@ const I18N = {
     tabExt: "Advanced 6~14",
     tabTodo: "To-do only",
     footerXp: "Correct quiz +50 XP · Mission checked +50 XP · Part cleared +100 XP",
-    promptLink: "Ask Pickle for today's quest →",
-    promptText: "Check my Full Stack Quest progress and recommend which part to do today",
+    questTip: "Your progress is saved automatically in this browser. Start with the part marked 'Next up' and keep going step by step.",
     resetBtn: "Reset progress",
     resetAsk: "Delete all XP and clear records?",
     resetYes: "Delete",
@@ -2318,8 +2316,7 @@ const I18N = {
     tabExt: "Avanzado 6~14",
     tabTodo: "Pendientes",
     footerXp: "Quiz correcto +50 XP · Misión completada +50 XP · Parte completada +100 XP",
-    promptLink: "Pedir a Pickle la recomendación de hoy →",
-    promptText: "Revisa mi progreso en Full Stack Quest y recomiéndame qué parte estudiar hoy",
+    questTip: "Tu progreso se guarda automáticamente en este navegador. Empieza por la parte marcada como 'Recomendado' y avanza paso a paso.",
     resetBtn: "Reiniciar progreso",
     resetAsk: "¿Borrar todo el XP y el progreso?",
     resetYes: "Borrar",
@@ -2368,8 +2365,7 @@ const I18N = {
     tabExt: "进阶 6~14",
     tabTodo: "仅未完成",
     footerXp: "答对一题 +50 XP · 勾选任务 +50 XP · 通关一章 +100 XP",
-    promptLink: "让 Pickle 推荐今日任务 →",
-    promptText: "查看我的 Full Stack Quest 游戏进度，推荐今天该学哪一章节",
+    questTip: "进度会自动保存在此浏览器中。从标有“推荐”的下一章开始，一步一步挑战吧。",
     resetBtn: "重置进度",
     resetAsk: "确定清除所有 XP 和通关记录吗？",
     resetYes: "清除",
@@ -2418,8 +2414,7 @@ const I18N = {
     tabExt: "発展 6~14",
     tabTodo: "未完了のみ",
     footerXp: "クイズ正解 +50 XP · ミッションチェック +50 XP · パートコンプリート +100 XP",
-    promptLink: "Pickleに今日のクエストを相談する →",
-    promptText: "フルスタッククエストの進捗を確認して、今日やるパートを推薦して",
+    questTip: "進行状況はこのブラウザに自動保存されます。「おすすめ」マークの次のパートから一歩ずつ進めましょう。",
     resetBtn: "進行記録をリセット",
     resetAsk: "すべてのXP・クリア記録を消してもいいですか？",
     resetYes: "削除",
@@ -2558,8 +2553,7 @@ function applyStaticText() {
   document.getElementById("tab-ext").textContent = tr("tabExt");
   document.getElementById("tab-todo").textContent = tr("tabTodo");
   document.getElementById("footer-xp").textContent = tr("footerXp");
-  document.getElementById("prompt-link").textContent = tr("promptLink");
-  document.getElementById("prompt-link").setAttribute("href", "prompt:" + tr("promptText"));
+  document.getElementById("quest-tip").textContent = tr("questTip");
   document.getElementById("reset-trigger").textContent = tr("resetBtn");
   document.getElementById("btn-back").textContent = tr("back");
   document.getElementById("detail-clear-banner").textContent = tr("clearBanner");
