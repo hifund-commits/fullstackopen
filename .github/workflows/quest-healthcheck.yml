@@ -1,0 +1,36 @@
+name: Full Stack Quest Healthcheck
+
+on:
+  push:
+    branches: ["main"]
+    paths: ["quest/**"]
+  schedule:
+    - cron: "0 0 * * *" # 매일 09:00 KST (00:00 UTC)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  healthcheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check live GitHub Pages URL (HTTP 200)
+        shell: bash
+        run: |
+          URL="https://hifund-commits.github.io/fullstackopen/quest/"
+          CODE=$(curl -sS -L -o /tmp/page.html -w "%{http_code}" "$URL")
+          echo "URL: $URL"
+          echo "HTTP Status: $CODE"
+          if [ "$CODE" -ne 200 ]; then
+            echo "[FAIL] Expected HTTP 200, got $CODE"
+            exit 1
+          fi
+          SIZE=$(wc -c < /tmp/page.html)
+          echo "Body bytes: $SIZE"
+          if [ "$SIZE" -lt 1000 ]; then
+            echo "[FAIL] Page body too small ($SIZE bytes)"
+            exit 1
+          fi
+          echo "[PASS] Full Stack Quest is live and healthy."
